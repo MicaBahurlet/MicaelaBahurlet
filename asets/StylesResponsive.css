@@ -1218,9 +1218,10 @@
     }
 }
 
-/* Ocultar el botón "Cargar más proyectos" en mobile y tablet */
+/* Ocultar paginación de proyectos y el botón de certificados en mobile y tablet */
 @media (max-width: 991px) {
-  #btnCargarMasProyectos,
+  #projects .projects-pager,
+  #projects .project-launch,
   #btnCargarMasCertificados {
     display: none !important;
   }

@@ -971,43 +971,52 @@ function initCertificatesLoadMore(signal) {
 }
 
 function initProjectsLoadMore(signal) {
-    const proyectos = document.querySelectorAll("#projects .LogosProyectos");
-    const btnCargar = document.getElementById("btnCargarMasProyectos");
-    if (!btnCargar || !proyectos.length) return;
+    const proyectos = [...document.querySelectorAll("#projects .LogosProyectos")];
+    const pager = document.querySelector("#projects .projects-pager");
+    if (!pager || !proyectos.length) return;
 
-    const actualizarProyectos = () => {
-        if (window.innerWidth > 991) {
-            let visibles = parseInt(btnCargar.getAttribute("data-visibles"), 10) || 3;
-            proyectos.forEach((proy, idx) => {
-                proy.style.display = idx < visibles ? "flex" : "none";
-            });
-            btnCargar.style.display = visibles < proyectos.length ? "inline-block" : "none";
+    const pageSize = 6;
+    const status = pager.querySelector(".projects-pager-status");
+    const prev = pager.querySelector('[data-dir="prev"]');
+    const next = pager.querySelector('[data-dir="next"]');
+    let page = 0;
 
-            btnCargar.onclick = () => {
-                visibles += 3;
-                btnCargar.setAttribute("data-visibles", String(visibles));
-                proyectos.forEach((proy, idx) => {
-                    if (idx < visibles) proy.style.display = "flex";
-                });
-                if (visibles >= proyectos.length) btnCargar.style.display = "none";
-            };
-        } else {
+    const pageCount = () => Math.max(1, Math.ceil(proyectos.length / pageSize));
+
+    const render = () => {
+        if (window.innerWidth <= 991) {
             proyectos.forEach((proy) => {
                 proy.style.display = "block";
             });
-            btnCargar.style.display = "none";
+            return;
         }
+
+        const total = pageCount();
+        page = Math.min(page, total - 1);
+        const start = page * pageSize;
+        const end = start + pageSize;
+        proyectos.forEach((proy, idx) => {
+            proy.style.display = idx >= start && idx < end ? "flex" : "none";
+        });
+        if (status) status.textContent = `${page + 1} / ${total}`;
+        if (prev) prev.disabled = page === 0;
+        if (next) next.disabled = page >= total - 1;
     };
 
-    actualizarProyectos();
-    window.addEventListener(
-        "resize",
-        () => {
-            btnCargar.setAttribute("data-visibles", "3");
-            actualizarProyectos();
-        },
-        { signal }
-    );
+    prev?.addEventListener("click", () => {
+        page = Math.max(0, page - 1);
+        render();
+    }, { signal });
+    next?.addEventListener("click", () => {
+        page = Math.min(pageCount() - 1, page + 1);
+        render();
+    }, { signal });
+
+    render();
+    window.addEventListener("resize", () => {
+        page = 0;
+        render();
+    }, { signal });
 }
 
 function initAboutMeCursor(signal) {
