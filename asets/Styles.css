@@ -2476,8 +2476,9 @@ footer {
 @media (min-width: 992px) {
   #projects {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
+    gap: 0.7rem;
     align-items: stretch;
+    padding-inline: 0;
   }
 
   #projects .LogosProyectos {
@@ -2551,9 +2552,9 @@ footer {
     background: var(--hero-bg-base);
     border: none;
     border-radius: 18px;
-    padding: 1.35rem 1.4rem 1.15rem;
+    padding: 1.35rem 1.4rem;
     overflow: hidden;
-    justify-content: flex-start;
+    justify-content: center;
     gap: 0;
   }
 
@@ -2615,6 +2616,7 @@ footer {
     color: #ffffff;
     background: transparent;
     border-color: rgba(255, 255, 255, 0.55);
+    border-radius: 8px;
     font-weight: 500;
     font-size: 0.92rem;
     padding: 0.38rem 0.85rem;
@@ -2629,18 +2631,29 @@ footer {
   body.dark-mode #projects .VisitarSitioBtn {
     color: #ffffff !important;
     background: transparent;
-    border-color: rgba(255, 255, 255, 0.7);
-    font-weight: 500;
-    font-size: 0.85rem;
-    padding: 0.45em 1.05em;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    font-style: normal;
+    font-size: 1rem;
+    padding: 0;
+  }
+
+  #projects .VisitarSitioBtn i {
+    font-style: normal;
   }
 
   #projects .VisitarSitioBtn:hover,
   body.dark-mode #projects .VisitarSitioBtn:hover {
-    background: #ffffff;
-    color: #0c2029 !important;
-    border-color: #ffffff;
+    background: transparent;
+    color: #ffffff !important;
+    border: none;
     box-shadow: none;
+    font-weight: 800;
+    transform: none;
   }
 
   #projects .projects-pager {
