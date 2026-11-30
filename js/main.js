@@ -18,6 +18,8 @@ let lenisRafId = 0;
 let lenisScrollTriggerUnsub = null;
 let lenisToken = 0;
 let lenisConditionsBound = false;
+let profileManifestoSplit = null;
+const scriptPromises = new Map();
 
 function getPageSignal() {
     if (pageAbortController) pageAbortController.abort();
@@ -31,19 +33,38 @@ function refreshNavRef() {
 }
 
 function loadScript(src) {
-    return new Promise((resolve, reject) => {
-        if (document.querySelector(`script[src="${src}"]`)) {
-            resolve();
-            return;
-        }
+    if (scriptPromises.has(src)) {
+        return scriptPromises.get(src);
+    }
 
-        const script = document.createElement("script");
-        script.src = src;
-        script.async = true;
-        script.onload = () => resolve();
-        script.onerror = reject;
-        document.head.appendChild(script);
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing && existing.dataset.loaded === "true") {
+        return Promise.resolve();
+    }
+
+    const promise = new Promise((resolve, reject) => {
+        const script = existing || document.createElement("script");
+        const onLoad = () => {
+            script.dataset.loaded = "true";
+            resolve();
+        };
+        const onError = (err) => {
+            scriptPromises.delete(src);
+            reject(err);
+        };
+
+        script.addEventListener("load", onLoad, { once: true });
+        script.addEventListener("error", onError, { once: true });
+
+        if (!existing) {
+            script.src = src;
+            script.async = true;
+            document.head.appendChild(script);
+        }
     });
+
+    scriptPromises.set(src, promise);
+    return promise;
 }
 
 async function loadGsapCore() {
@@ -56,6 +77,8 @@ async function loadGsapScrollPlugins() {
     await Promise.all([
         loadScript(`${GSAP_BASE}/ScrollTrigger.min.js`),
         loadScript(`${GSAP_BASE}/ScrollToPlugin.min.js`),
+        loadScript(`${GSAP_BASE}/SplitText.min.js`),
+        loadScript(`${GSAP_BASE}/ScrambleTextPlugin.min.js`),
     ]);
 }
 
@@ -529,163 +552,216 @@ function initFloatingNav(signal) {
     updatePosition();
 }
 
-function initProfileTitleRotate(signal) {
-    const rotate = document.querySelector("#profile-intro .profile-title-rotate");
-    if (!rotate) return;
-
-    const items = [...rotate.querySelectorAll(".profile-title-rotate-item")];
-    if (items.length < 2) return;
-
-    const mobileRotateMq = window.matchMedia("(max-width: 768px)");
-
-    // Desktop: lock width to the widest word so the line never shifts.
-    // Mobile: full-width container + centered items (see StylesResponsive.css).
-    const lockWidth = () => {
-        if (mobileRotateMq.matches) {
-            rotate.style.width = "";
-            return;
-        }
-
-        const probe = document.createElement("span");
-        probe.className = "profile-title-word profile-title-word--plain";
-        probe.style.cssText =
-            "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;pointer-events:none;";
-        rotate.appendChild(probe);
-
-        let widest = 0;
-        items.forEach((item) => {
-            probe.textContent = item.textContent?.trim() || "";
-            widest = Math.max(widest, probe.offsetWidth);
-        });
-
-        probe.remove();
-        if (widest > 0) {
-            rotate.style.width = `${Math.ceil(widest + 4)}px`;
-        }
-    };
-
-    let started = false;
-    let timerId = null;
-    let firstChangeId = null;
-
-    const startRotation = () => {
-        if (started) return;
-        started = true;
-        lockWidth();
-
-        let activeIndex = Math.max(
-            0,
-            items.findIndex((item) => item.classList.contains("is-active"))
-        );
-        const firstChangeMs = 1400;
-        const holdMs = 2000;
-
-        const showIndex = (nextIndex) => {
-            const current = items[activeIndex];
-            const next = items[nextIndex];
-            if (!current || !next || current === next) return;
-
-            current.classList.remove("is-active");
-            current.classList.add("is-leaving");
-            next.classList.add("is-active");
-            next.classList.remove("is-leaving");
-
-            window.setTimeout(() => {
-                current.classList.remove("is-leaving");
-            }, 360);
-
-            activeIndex = nextIndex;
-        };
-
-        firstChangeId = window.setTimeout(() => {
-            firstChangeId = null;
-            showIndex((activeIndex + 1) % items.length);
-            timerId = window.setInterval(() => {
-                showIndex((activeIndex + 1) % items.length);
-            }, holdMs);
-        }, firstChangeMs);
-    };
-
-    const fontsReady =
-        document.fonts && typeof document.fonts.ready?.then === "function"
-            ? document.fonts.ready
-            : Promise.resolve();
-
-    fontsReady.then(lockWidth).catch(lockWidth);
-
-    const section = document.querySelector("#profile-intro");
-    const observer = new IntersectionObserver(
-        (entries) => {
-            if (entries.some((entry) => entry.isIntersecting)) {
-                startRotation();
-                observer.disconnect();
-            }
-        },
-        { threshold: 0.05, rootMargin: "0px 0px 0px 0px" }
-    );
-
-    if (section) {
-        observer.observe(section);
-    } else {
-        startRotation();
+function revertProfileManifestoSplit() {
+    if (profileManifestoSplit) {
+        try {
+            profileManifestoSplit.revert();
+        } catch (_) {}
+        profileManifestoSplit = null;
     }
-
-    signal?.addEventListener("abort", () => {
-        observer.disconnect();
-        if (firstChangeId) window.clearTimeout(firstChangeId);
-        if (timerId) window.clearInterval(timerId);
-    });
-
-    let resizeRaf = null;
-    const scheduleLockWidth = () => {
-        if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
-        resizeRaf = window.requestAnimationFrame(() => {
-            resizeRaf = null;
-            lockWidth();
-        });
-    };
-
-    window.addEventListener("resize", scheduleLockWidth, { signal });
-    mobileRotateMq.addEventListener?.("change", scheduleLockWidth, { signal });
 }
 
-function initProfileIntroAnimations(signal) {
+function initProfileTitleRotate(signal) {
     const section = document.querySelector("#profile-intro");
-    if (!section) return;
+    const target = section?.querySelector(".profile-title-scramble");
+    if (!section || !target) return;
 
-    const emphasisWords = [...section.querySelectorAll(".profile-text-em--underline")];
+    const words = (target.dataset.words || "")
+        .split("|")
+        .map((w) => w.trim())
+        .filter(Boolean);
+    if (words.length < 2) return;
 
-    section.classList.add("profile-intro--ready");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+        target.textContent = words[0];
+        return;
+    }
 
-    emphasisWords.forEach((span, index) => {
-        span.style.setProperty("--intro-delay", `${0.16 + index * 0.08}s`);
-    });
+    let wordIndex = 0;
+    let isInView = false;
+    let pluginsReady = false;
+    let timerId = null;
+    let activeTween = null;
+    const HOLD_MS = 2400;
+    const INITIAL_HOLD_MS = 1600;
 
-    let revealed = false;
+    const clearScheduled = () => {
+        if (timerId) {
+            window.clearTimeout(timerId);
+            timerId = null;
+        }
+        if (activeTween) {
+            activeTween.kill();
+            activeTween = null;
+        }
+    };
 
-    const reveal = () => {
-        if (revealed) return;
-        revealed = true;
-        section.classList.add("is-inview");
-        observer.disconnect();
+    const scheduleNext = (delayMs) => {
+        if (!isInView || signal?.aborted) return;
+        clearScheduled();
+        timerId = window.setTimeout(() => {
+            timerId = null;
+            if (!isInView || signal?.aborted) return;
+
+            wordIndex = (wordIndex + 1) % words.length;
+            const nextWord = words[wordIndex];
+
+            if (typeof window.gsap !== "undefined" && typeof window.ScrambleTextPlugin !== "undefined") {
+                activeTween = window.gsap.to(target, {
+                    duration: 0.78,
+                    scrambleText: {
+                        text: nextWord,
+                        chars: "lowerCase",
+                        revealDelay: 0.14,
+                        speed: 0.45,
+                    },
+                    ease: "none",
+                    onComplete: () => {
+                        activeTween = null;
+                        scheduleNext(HOLD_MS);
+                    },
+                });
+            } else {
+                target.textContent = nextWord;
+                scheduleNext(HOLD_MS);
+            }
+        }, delayMs);
+    };
+
+    const startWithPlugins = async () => {
+        if (!pluginsReady) {
+            try {
+                await loadGsapScrollPlugins();
+                if (signal?.aborted) return;
+                if (typeof window.gsap !== "undefined" && typeof window.ScrambleTextPlugin !== "undefined") {
+                    window.gsap.registerPlugin(window.ScrambleTextPlugin);
+                }
+                pluginsReady = true;
+            } catch (_) {
+                pluginsReady = true;
+            }
+        }
+        if (isInView && !signal?.aborted) {
+            scheduleNext(INITIAL_HOLD_MS);
+        }
     };
 
     const observer = new IntersectionObserver(
         (entries) => {
-            if (entries.some((entry) => entry.isIntersecting)) {
-                reveal();
+            const visible = entries.some((entry) => entry.isIntersecting);
+            if (visible === isInView) return;
+            isInView = visible;
+
+            if (isInView) {
+                startWithPlugins();
+            } else {
+                clearScheduled();
+                target.textContent = words[wordIndex];
             }
         },
-        { threshold: 0.18, rootMargin: "0px 0px -10% 0px" }
+        { threshold: 0.08 }
     );
 
     observer.observe(section);
-    signal?.addEventListener("abort", () => observer.disconnect());
 
-    const rect = section.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.85 && rect.bottom > 0) {
-        reveal();
+    signal?.addEventListener("abort", () => {
+        isInView = false;
+        observer.disconnect();
+        clearScheduled();
+    });
+}
+
+function initProfileIntroAnimations(signal) {
+    revertProfileManifestoSplit();
+
+    const section = document.querySelector("#profile-intro");
+    const manifesto = section?.querySelector(".profile-manifesto-text");
+    if (!section || !manifesto) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion || typeof window.gsap === "undefined" || typeof window.ScrollTrigger === "undefined") {
+        return;
     }
+
+    const gsap = window.gsap;
+    const ScrollTrigger = window.ScrollTrigger;
+    const SplitText = window.SplitText;
+    gsap.registerPlugin(ScrollTrigger);
+
+    const pillars = [...section.querySelectorAll(".profile-pillars li")];
+    if (pillars.length) {
+        gsap.from(pillars, {
+            y: 16,
+            opacity: 0,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: "power3.out",
+            scrollTrigger: {
+                trigger: section.querySelector(".profile-intro-body") || section,
+                start: "top 84%",
+                once: true,
+            },
+        });
+    }
+
+    if (typeof SplitText === "undefined") return;
+    gsap.registerPlugin(SplitText);
+
+    if (!manifesto.dataset.originalHtml) {
+        manifesto.dataset.originalHtml = manifesto.innerHTML;
+    }
+    const originalHtml = manifesto.dataset.originalHtml;
+    const desktopMq = window.matchMedia("(min-width: 992px)");
+
+    const fontsReady =
+        document.fonts && typeof document.fonts.ready?.then === "function"
+            ? document.fonts.ready.catch(() => {})
+            : Promise.resolve();
+
+    let cancelled = false;
+    const buildSplit = () => {
+        if (cancelled || signal?.aborted || !document.body.contains(manifesto)) return;
+
+        revertProfileManifestoSplit();
+        manifesto.innerHTML = desktopMq.matches
+            ? originalHtml
+            : originalHtml.replace(/<br\s+class="profile-br-desktop"\s*\/?>/gi, " ");
+
+        profileManifestoSplit = SplitText.create(manifesto, {
+            type: "words,lines",
+            linesClass: "profile-split-line",
+            mask: "lines",
+            autoSplit: true,
+            onSplit(self) {
+                return gsap.from(self.lines, {
+                    duration: 0.65,
+                    yPercent: 100,
+                    opacity: 0,
+                    stagger: 0.1,
+                    ease: "expo.out",
+                    scrollTrigger: {
+                        trigger: manifesto,
+                        start: "top 85%",
+                        toggleActions: "play none none reset",
+                    },
+                });
+            },
+        });
+    };
+
+    signal?.addEventListener("abort", () => {
+        cancelled = true;
+        revertProfileManifestoSplit();
+        if (document.body.contains(manifesto) && originalHtml) {
+            manifesto.innerHTML = originalHtml;
+        }
+    });
+
+    fontsReady.then(() => {
+        buildSplit();
+        desktopMq.addEventListener?.("change", buildSplit, { signal });
+    });
 }
 
 function initHeaderScroll(signal) {
@@ -2257,9 +2333,10 @@ async function startHeroTextAfterBackground() {
     await runHeroNativeAnimations();
 }
 
-async function runScrollGsapFeatures() {
+async function runScrollGsapFeatures(signal) {
     if (scrollGsapReady) {
         killScrollTriggers();
+        initProfileIntroAnimations(signal);
         initAboutMeAnimations();
         initSkillsAnimations();
         initExperienceScroll();
@@ -2275,12 +2352,14 @@ async function runScrollGsapFeatures() {
 
     try {
         await loadGsapScrollPlugins();
+        if (signal?.aborted) return;
 
         if (typeof window.gsap === "undefined" || typeof window.ScrollTrigger === "undefined") {
             initFloatingNavScrollSpy();
             return;
         }
 
+        initProfileIntroAnimations(signal);
         initAboutMeAnimations();
         initSkillsAnimations();
         initExperienceScroll();
@@ -2306,15 +2385,15 @@ function scheduleGsapInit({ skipHero = false, signal } = {}) {
 
     if (scrollGsapReady) {
         scheduleIdleTask(() => {
-            runScrollGsapFeatures();
+            if (!signal?.aborted) runScrollGsapFeatures(signal);
         }, 200);
         return;
     }
 
     const requestScrollGsap = () => {
-        if (scrollGsapReady) return;
+        if (scrollGsapReady || signal?.aborted) return;
         scheduleIdleTask(() => {
-            runScrollGsapFeatures();
+            if (!signal?.aborted) runScrollGsapFeatures(signal);
         }, isTouchMobileDevice() ? 150 : 300);
     };
 
@@ -2324,7 +2403,7 @@ function scheduleGsapInit({ skipHero = false, signal } = {}) {
         window.addEventListener(eventName, requestScrollGsap, options);
     });
 
-    window.setTimeout(requestScrollGsap, isTouchMobileDevice() ? 2500 : 5000);
+    window.setTimeout(requestScrollGsap, isTouchMobileDevice() ? 700 : 800);
 }
 
 function isLanguageSwitchLink(anchor) {
@@ -2576,7 +2655,6 @@ function bindPageInteractions({ skipHero = false, skipHeroBgInit = false } = {})
     initLiquidTitles(signal);
     initAboutMeCursor(signal);
     initProfileTitleRotate(signal);
-    initProfileIntroAnimations(signal);
     initProfileStats(signal);
     scheduleDeviconLoad();
 
