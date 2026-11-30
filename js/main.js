@@ -844,45 +844,22 @@ function initFormacionLoadMore(signal) {
     const btn = document.getElementById("btnCargarMasFormacion");
     if (!btn || !cards.length) return;
 
-    const isMobileFormacionView = () => window.matchMedia("(max-width: 767px)").matches;
+    const pageSize = 3;
+    let visibleCount = pageSize;
 
     const updateFormacionCards = () => {
-        const expanded = btn.getAttribute("data-expanded") === "true";
-
-        if (!isMobileFormacionView()) {
-            cards.forEach((card) => card.classList.remove("is-hidden-mobile"));
-            btn.style.display = "none";
-            return;
-        }
-
-        if (expanded) {
-            cards.forEach((card) => card.classList.remove("is-hidden-mobile"));
-            btn.style.display = "none";
-            return;
-        }
-
         cards.forEach((card, index) => {
-            card.classList.toggle("is-hidden-mobile", index >= 3);
+            card.classList.toggle("is-formacion-hidden", index >= visibleCount);
         });
-        btn.style.display = cards.length > 3 ? "flex" : "none";
+        btn.hidden = visibleCount >= cards.length;
     };
 
     btn.addEventListener(
         "click",
         () => {
-            btn.setAttribute("data-expanded", "true");
+            visibleCount = Math.min(cards.length, visibleCount + pageSize);
             updateFormacionCards();
-        },
-        { signal }
-    );
-
-    window.addEventListener(
-        "resize",
-        () => {
-            if (!isMobileFormacionView()) {
-                btn.setAttribute("data-expanded", "false");
-            }
-            updateFormacionCards();
+            refreshScrollTriggers();
         },
         { signal }
     );
@@ -1199,12 +1176,812 @@ function clearExperienceActiveState() {
     });
 }
 
+function splitGraphemes(text) {
+    if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
+        const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+        return Array.from(segmenter.segment(text), (s) => s.segment);
+    }
+    return Array.from(text);
+}
+
+function applyTextRoll(el, explicitText) {
+    if (!el) return;
+    const raw = explicitText !== undefined ? explicitText : el.textContent;
+    const text = String(raw || "").replace(/\s+/g, " ").trim();
+    if (!text) return;
+
+    if (!el.classList.contains("text-roll-host")) {
+        if (el.querySelector("i") && el.children.length === 1) {
+            el.dataset.rollItalic = "true";
+        }
+        el.dataset.rollOriginal = text;
+    }
+
+    if (!el.getAttribute("aria-label") || el.dataset.rollAutoLabel === "true") {
+        el.setAttribute("aria-label", text);
+        el.dataset.rollAutoLabel = "true";
+    }
+    if (el.parentElement && el.parentElement.tagName === "A") {
+        const anchor = el.parentElement;
+        if (!anchor.getAttribute("aria-label") || anchor.dataset.rollAutoLabel === "true") {
+            anchor.setAttribute("aria-label", text);
+            anchor.dataset.rollAutoLabel = "true";
+        }
+    }
+
+    const chars = splitGraphemes(text);
+    const total = chars.length;
+
+    const wrap = document.createElement("span");
+    wrap.className = "text-roll" + (el.dataset.rollItalic === "true" ? " text-roll--italic" : "");
+    wrap.setAttribute("aria-hidden", "true");
+
+    const buildLayer = (modifier) => {
+        const layer = document.createElement("span");
+        layer.className = `text-roll-layer text-roll-layer--${modifier}`;
+        chars.forEach((ch, idx) => {
+            const span = document.createElement("span");
+            span.className = "text-roll-char";
+            span.style.setProperty("--char-i", String(idx));
+            span.style.setProperty("--char-rev", String(Math.max(0, total - 1 - idx)));
+            span.textContent = ch === " " ? "\u00A0" : ch;
+            layer.appendChild(span);
+        });
+        return layer;
+    };
+
+    wrap.appendChild(buildLayer("top"));
+    wrap.appendChild(buildLayer("bottom"));
+
+    el.textContent = "";
+    el.appendChild(wrap);
+    el.classList.add("text-roll-host");
+}
+
+function setRollLabel(el, text) {
+    if (!el) return;
+    if (el.classList.contains("text-roll-host")) {
+        applyTextRoll(el, text);
+    } else {
+        el.textContent = text;
+    }
+}
+
+function initTextRollHover(signal) {
+    const pointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!pointerQuery.matches || reducedQuery.matches) return;
+
+    const selector = [
+        "header .nav-list li a",
+        "header .lenguage a",
+        "#projects .VisitarSitioBtn",
+        ".MoreFormacionBtn",
+        ".MoreProjectsBtn",
+        "#contact .contact-pill",
+        "#contact .contact-copy"
+    ].join(", ");
+
+    const targets = [...document.querySelectorAll(selector)];
+    targets.forEach((el) => applyTextRoll(el));
+
+    signal?.addEventListener("abort", () => {
+        targets.forEach((el) => {
+            if (!el.classList.contains("text-roll-host")) return;
+            const orig = el.dataset.rollOriginal;
+            if (orig) el.textContent = orig;
+            el.classList.remove("text-roll-host");
+        });
+    });
+}
+
+function initLiquidTitles(signal) {
+    const titles = [...document.querySelectorAll("#home .hero-name, #contact .contact-title")];
+    if (!titles.length) return;
+
+    const desktopQuery = window.matchMedia("(min-width: 992px) and (hover: hover) and (pointer: fine)");
+    const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    const PAD = 32;
+    const BLEED = 16;
+    const FX = {
+        strength: 44,
+        radius: 38,
+        trail: 0.74,
+        ripple: 0.78,
+        flow: 0.88,
+        refraction: 0.54,
+        motion: 0.82,
+        response: 7.5,
+        fadeOut: 1.45,
+        drift: 0.34
+    };
+
+    const VERT_SRC = `
+attribute vec2 aPosition;
+varying vec2 vUv;
+void main() {
+    vUv = aPosition * 0.5 + 0.5;
+    gl_Position = vec4(aPosition, 0.0, 1.0);
+}
+`;
+
+    const FRAG_SRC = `
+precision highp float;
+
+uniform sampler2D uTexture;
+uniform vec2 uResolution;
+uniform vec4 uImageRect;
+uniform vec2 uMouse;
+uniform vec2 uVelocity;
+uniform vec2 uDirection;
+uniform float uMotion;
+uniform float uActivity;
+uniform float uHover;
+uniform float uTime;
+uniform float uStrength;
+uniform float uRadius;
+uniform float uTrail;
+uniform float uRipple;
+uniform float uFlow;
+uniform float uRefraction;
+uniform float uVelocityAmount;
+uniform float uDrift;
+
+varying vec2 vUv;
+
+vec4 sampleCanvas(vec2 canvasUv) {
+    vec2 uv = (canvasUv - uImageRect.xy) / max(uImageRect.zw, vec2(0.00001));
+    float inside =
+        step(0.0, uv.x) * step(uv.x, 1.0) *
+        step(0.0, uv.y) * step(uv.y, 1.0);
+    if (inside < 0.5) return vec4(0.0);
+    return texture2D(uTexture, uv);
+}
+
+float bell(float x) {
+    x = clamp(x, 0.0, 1.0);
+    return x * x * (3.0 - 2.0 * x);
+}
+
+float smoother01(float x) {
+    x = clamp(x, 0.0, 1.0);
+    return x * x * x * (x * (x * 6.0 - 15.0) + 10.0);
+}
+
+vec2 safeNormalize(vec2 v) {
+    float len = max(length(v), 0.00001);
+    return v / len;
+}
+
+void main() {
+    vec2 p = vUv;
+    float aspect = uResolution.x / max(uResolution.y, 1.0);
+    vec2 pIso = vec2(p.x * aspect, p.y);
+    vec2 mouseIso = vec2(uMouse.x * aspect, uMouse.y);
+
+    float hover = smoother01(uHover);
+    float motion = smoother01(uMotion) * hover;
+    float activity = smoother01(clamp(uActivity, 0.0, 1.0)) * hover;
+
+    vec2 dir = safeNormalize(uDirection + vec2(0.000001, 0.0));
+    vec2 normal = vec2(-dir.y, dir.x);
+
+    vec2 rel = pIso - mouseIso;
+    float along = dot(rel, dir);
+    float across = dot(rel, normal);
+    float radius = max(uRadius, 0.01);
+    float amp = uStrength / max(uResolution.y, 1.0);
+
+    float trailLength = radius * mix(0.7, 3.0, clamp(uTrail, 0.0, 1.5) / 1.5);
+    float crossFalloff = exp(-pow(abs(across) / max(radius * 0.65, 0.001), 2.1));
+    float behind = exp(-pow(max(-along, 0.0) / max(trailLength, 0.001), 1.35));
+    float ahead = exp(-pow(max(along, 0.0) / max(radius * 0.82, 0.001), 2.0));
+
+    float dist = length(rel);
+    float contact = bell(1.0 - smoothstep(radius * 0.10, radius, dist));
+
+    float wake = crossFalloff * mix(ahead * 0.24, behind, step(along, 0.0));
+    float field = max(contact * 0.72, wake * (0.34 + 0.66 * motion)) * activity;
+
+    float speed = length(uVelocity);
+    float velocityWeight = (0.25 + 0.75 * motion) * clamp(uVelocityAmount, 0.0, 1.6);
+    vec2 drag = -dir * amp * uFlow * field * (0.15 + 0.50 * velocityWeight + 0.16 * speed);
+
+    vec2 radial = safeNormalize(rel);
+    float centerFade = smoothstep(radius * 0.14, radius * 0.30, dist);
+    vec2 lens = -radial * amp * uRefraction * contact * centerFade * (0.10 + 0.08 * motion) * activity;
+
+    float tail = clamp(max(-along, 0.0) / max(trailLength, 0.001), 0.0, 1.0);
+    float rippleEnvelope = wake * exp(-tail * 1.05) * (0.40 + 0.68 * motion) * activity;
+    float ripplePhase = tail * 12.4 - uTime * (2.35 + uDrift * 1.1) + across * 3.1;
+    float ripples = sin(ripplePhase) * 0.5 + sin(ripplePhase * 0.55 + 0.9) * 0.5;
+    vec2 rippleOffset = normal * ripples * amp * uRipple * rippleEnvelope * 0.24;
+
+    vec2 warpedIso = pIso + drag + lens + rippleOffset;
+    vec2 warpedUv = vec2(warpedIso.x / aspect, warpedIso.y);
+
+    vec4 color = sampleCanvas(warpedUv);
+    if (color.a < 0.001) {
+        color = vec4(0.0);
+    }
+
+    gl_FragColor = color;
+}
+`;
+
+    const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+    const teardowns = [];
+
+    const mountTitle = (title) => {
+        const isHeroTitle = title.classList.contains("hero-name");
+
+        const canvas = document.createElement("canvas");
+        canvas.className = "liquid-title-canvas";
+        canvas.setAttribute("aria-hidden", "true");
+        title.appendChild(canvas);
+
+        const gl = canvas.getContext("webgl", {
+            alpha: true,
+            antialias: true,
+            premultipliedAlpha: true,
+            preserveDrawingBuffer: false,
+            powerPreference: "high-performance"
+        });
+
+        if (!gl) {
+            canvas.remove();
+            return null;
+        }
+
+        const compile = (type, src) => {
+            const shader = gl.createShader(type);
+            if (!shader) return null;
+            gl.shaderSource(shader, src);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                gl.deleteShader(shader);
+                return null;
+            }
+            return shader;
+        };
+
+        const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
+        const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
+        const program = vs && fs ? gl.createProgram() : null;
+        if (!program) {
+            if (vs) gl.deleteShader(vs);
+            if (fs) gl.deleteShader(fs);
+            canvas.remove();
+            return null;
+        }
+
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.linkProgram(program);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            gl.deleteProgram(program);
+            canvas.remove();
+            return null;
+        }
+
+        gl.useProgram(program);
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const posLoc = gl.getAttribLocation(program, "aPosition");
+        gl.enableVertexAttribArray(posLoc);
+        gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+        const texture = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
+        gl.uniform1i(gl.getUniformLocation(program, "uTexture"), 0);
+
+        const U = {
+            resolution: gl.getUniformLocation(program, "uResolution"),
+            imageRect: gl.getUniformLocation(program, "uImageRect"),
+            mouse: gl.getUniformLocation(program, "uMouse"),
+            velocity: gl.getUniformLocation(program, "uVelocity"),
+            direction: gl.getUniformLocation(program, "uDirection"),
+            motion: gl.getUniformLocation(program, "uMotion"),
+            activity: gl.getUniformLocation(program, "uActivity"),
+            hover: gl.getUniformLocation(program, "uHover"),
+            time: gl.getUniformLocation(program, "uTime"),
+            strength: gl.getUniformLocation(program, "uStrength"),
+            radius: gl.getUniformLocation(program, "uRadius"),
+            trail: gl.getUniformLocation(program, "uTrail"),
+            ripple: gl.getUniformLocation(program, "uRipple"),
+            flow: gl.getUniformLocation(program, "uFlow"),
+            refraction: gl.getUniformLocation(program, "uRefraction"),
+            velocityAmount: gl.getUniformLocation(program, "uVelocityAmount"),
+            drift: gl.getUniformLocation(program, "uDrift")
+        };
+
+        let destroyed = false;
+        let inView = true;
+        let texReady = false;
+        let rafId = 0;
+        let lastTime = performance.now();
+        let titleW = 1;
+        let titleH = 1;
+        let canvasCssW = 1;
+        let canvasCssH = 1;
+        let imageRect = { x: 0, y: 0, w: 1, h: 1 };
+
+        const targetMouse = [0.5, 0.5];
+        const smoothMouse = [0.5, 0.5];
+        const velocity = [0, 0];
+        const direction = [1, 0];
+        let hasDirection = false;
+        let motionVal = 0;
+        let activityVal = 0;
+        let fadeStart = 0;
+        let fadeInitial = 0;
+        let lastMoveTime = 0;
+        let hoverTarget = 0;
+        let hoverVal = 0;
+
+        const resizeCanvas = () => {
+            const rect = canvas.getBoundingClientRect();
+            canvasCssW = Math.max(1, rect.width);
+            canvasCssH = Math.max(1, rect.height);
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const pw = Math.max(1, Math.round(canvasCssW * dpr));
+            const ph = Math.max(1, Math.round(canvasCssH * dpr));
+            if (canvas.width !== pw || canvas.height !== ph) {
+                canvas.width = pw;
+                canvas.height = ph;
+            }
+            gl.viewport(0, 0, canvas.width, canvas.height);
+        };
+
+        const rasterizeTitle = () => {
+            if (destroyed) return;
+            // Ensure lines have no active entrance transform before measuring rects
+            const wasReady = title.classList.contains("is-liquid-ready");
+            if (!wasReady) {
+                title.classList.add("is-liquid-ready");
+                void title.offsetHeight;
+            }
+
+            const bounds = title.getBoundingClientRect();
+            if (bounds.width < 10 || bounds.height < 10) {
+                if (!wasReady) title.classList.remove("is-liquid-ready");
+                return;
+            }
+
+            titleW = bounds.width;
+            titleH = bounds.height;
+            resizeCanvas();
+
+            const texCssW = titleW + BLEED * 2;
+            const texCssH = titleH + BLEED * 2;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const off = document.createElement("canvas");
+            off.width = Math.max(1, Math.ceil(texCssW * dpr));
+            off.height = Math.max(1, Math.ceil(texCssH * dpr));
+            const ctx = off.getContext("2d");
+            if (!ctx) {
+                if (!wasReady) title.classList.remove("is-liquid-ready");
+                return;
+            }
+
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.textBaseline = "middle";
+            ctx.textAlign = "left";
+
+            const rad = ((125 - 90) * Math.PI) / 180;
+            const vx = Math.cos(rad);
+            const vy = Math.sin(rad);
+
+            const paintNode = (node) => {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    const text = (node.textContent || "").replace(/\s+/g, " ");
+                    if (!text.trim()) return;
+                    const parent = node.parentElement;
+                    if (!parent) return;
+
+                    const range = document.createRange();
+                    range.selectNodeContents(node);
+                    const textRect = range.getBoundingClientRect();
+                    range.detach?.();
+                    if (!textRect.width || !textRect.height) return;
+
+                    const style = getComputedStyle(parent);
+                    ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+                    if ("letterSpacing" in ctx) {
+                        ctx.letterSpacing = style.letterSpacing === "normal" ? "0px" : style.letterSpacing;
+                    }
+
+                    const transparent =
+                        style.color === "rgba(0, 0, 0, 0)" ||
+                        style.webkitTextFillColor === "rgba(0, 0, 0, 0)";
+                    if (transparent && style.backgroundImage.includes("gradient")) {
+                        const parentRect = parent.getBoundingClientRect();
+                        const lx = parentRect.left - bounds.left + BLEED;
+                        const ly = parentRect.top - bounds.top + BLEED;
+                        const lw = Math.max(1, parentRect.width);
+                        const lh = Math.max(1, parentRect.height);
+                        const cx = lx + lw * 0.5;
+                        const cy = ly + lh * 0.5;
+                        const halfLen = (Math.abs(lw * vx) + Math.abs(lh * vy)) * 0.5;
+                        const grad = ctx.createLinearGradient(
+                            cx - vx * halfLen,
+                            cy - vy * halfLen,
+                            cx + vx * halfLen,
+                            cy + vy * halfLen
+                        );
+                        grad.addColorStop(0, "#ffffff");
+                        grad.addColorStop(0.35, "#d2f7f4");
+                        grad.addColorStop(1, "#7ee8df");
+                        ctx.fillStyle = grad;
+                    } else {
+                        ctx.fillStyle = style.color;
+                    }
+
+                    const drawX = textRect.left - bounds.left + BLEED;
+                    const drawY = textRect.top - bounds.top + textRect.height / 2 + BLEED;
+                    ctx.fillText(text, drawX, drawY);
+                    return;
+                }
+                if (node.nodeType === Node.ELEMENT_NODE && !node.classList.contains("liquid-title-canvas")) {
+                    node.childNodes.forEach(paintNode);
+                }
+            };
+
+            paintNode(title);
+
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, off);
+
+            const offsetX = PAD - BLEED;
+            const offsetY = PAD - BLEED;
+            imageRect = {
+                x: offsetX / canvasCssW,
+                y: 1 - (offsetY + texCssH) / canvasCssH,
+                w: texCssW / canvasCssW,
+                h: texCssH / canvasCssH
+            };
+
+            texReady = true;
+            drawFrame(performance.now(), true);
+        };
+
+        const drawFrame = (now, staticFrame = false) => {
+            if (destroyed || !texReady) return;
+            resizeCanvas();
+
+            const dt = staticFrame ? 0.016 : clamp((now - lastTime) / 1000, 0.001, 0.05);
+            lastTime = now;
+
+            if (!staticFrame) {
+                const respRate = 2.8 + (clamp(FX.response, 1, 30) / 30) * 7.2;
+                const follow = 1 - Math.exp(-respRate * dt);
+                const prevX = smoothMouse[0];
+                const prevY = smoothMouse[1];
+                smoothMouse[0] += (targetMouse[0] - smoothMouse[0]) * follow;
+                smoothMouse[1] += (targetMouse[1] - smoothMouse[1]) * follow;
+
+                const rawVx = clamp(((smoothMouse[0] - prevX) * titleW) / dt / 900, -1.8, 1.8);
+                const rawVy = clamp(((smoothMouse[1] - prevY) * titleH) / dt / 900, -1.8, 1.8);
+                const velBlend = 1 - Math.exp(-8 * dt);
+                velocity[0] += (rawVx - velocity[0]) * velBlend;
+                velocity[1] += (rawVy - velocity[1]) * velBlend;
+
+                const speed = Math.hypot(velocity[0], velocity[1]);
+                if (speed > 0.028) {
+                    const nx = velocity[0] / speed;
+                    const ny = velocity[1] / speed;
+                    if (!hasDirection) {
+                        direction[0] = nx;
+                        direction[1] = ny;
+                        hasDirection = true;
+                    } else {
+                        const dirBlend = 1 - Math.exp(-5.2 * dt);
+                        direction[0] += (nx - direction[0]) * dirBlend;
+                        direction[1] += (ny - direction[1]) * dirBlend;
+                        const dLen = Math.max(1e-5, Math.hypot(direction[0], direction[1]));
+                        direction[0] /= dLen;
+                        direction[1] /= dLen;
+                    }
+                }
+
+                const normSpeed = clamp((speed - 0.045) / 0.52, 0, 1);
+                const targetMotion = normSpeed * normSpeed * normSpeed * (normSpeed * (normSpeed * 6 - 15) + 10);
+                const motionRate = targetMotion > motionVal ? 7.5 : 4;
+                motionVal += (targetMotion - motionVal) * (1 - Math.exp(-motionRate * dt));
+                if (targetMotion === 0 && motionVal < 0.0025) motionVal = 0;
+
+                const movingNow = hoverTarget > 0 && now - lastMoveTime < 75;
+                if (movingNow) {
+                    fadeStart = 0;
+                    fadeInitial = 0;
+                    activityVal += (1 - activityVal) * (1 - Math.exp(-16 * dt));
+                } else {
+                    if (fadeStart === 0) {
+                        fadeStart = now;
+                        fadeInitial = activityVal;
+                    }
+                    const prog = clamp((now - fadeStart) / (FX.fadeOut * 1000), 0, 1);
+                    const ease = prog * prog * prog * (prog * (prog * 6 - 15) + 10);
+                    activityVal = fadeInitial * (1 - ease);
+                    if (prog >= 1) activityVal = 0;
+                }
+
+                const hoverRate = hoverTarget > hoverVal ? 7 : 5;
+                hoverVal += (hoverTarget - hoverVal) * (1 - Math.exp(-hoverRate * dt));
+                if (hoverTarget === 0 && hoverVal < 0.002) hoverVal = 0;
+            }
+
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.useProgram(program);
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+
+            const scaleW = clamp(titleW / 680, 0.95, 1.65);
+            const boost = 1 + clamp((titleW - 1200) / 800, 0, 1) * 0.12;
+            const strength = FX.strength * scaleW * boost;
+
+            gl.uniform2f(U.resolution, canvasCssW, canvasCssH);
+            gl.uniform4f(U.imageRect, imageRect.x, imageRect.y, imageRect.w, imageRect.h);
+            gl.uniform2f(U.mouse, smoothMouse[0], smoothMouse[1]);
+            gl.uniform2f(U.velocity, velocity[0], velocity[1]);
+            gl.uniform2f(U.direction, direction[0], direction[1]);
+            gl.uniform1f(U.motion, clamp(motionVal, 0, 1));
+            gl.uniform1f(U.activity, clamp(activityVal, 0, 1));
+            gl.uniform1f(U.hover, clamp(hoverVal, 0, 1));
+            gl.uniform1f(U.time, now / 1000);
+            gl.uniform1f(U.strength, strength);
+            gl.uniform1f(U.trail, FX.trail);
+            gl.uniform1f(U.radius, FX.radius / 100);
+            gl.uniform1f(U.ripple, FX.ripple);
+            gl.uniform1f(U.flow, FX.flow);
+            gl.uniform1f(U.refraction, FX.refraction);
+            gl.uniform1f(U.velocityAmount, FX.motion);
+            gl.uniform1f(U.drift, FX.drift);
+
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        };
+
+        const tick = (now) => {
+            if (destroyed || !inView) {
+                rafId = 0;
+                return;
+            }
+            drawFrame(now, false);
+            const active =
+                hoverTarget > 0 ||
+                hoverVal > 0.002 ||
+                activityVal > 0.002 ||
+                motionVal > 0.002 ||
+                Math.hypot(velocity[0], velocity[1]) > 0.003;
+            if (active) {
+                rafId = requestAnimationFrame(tick);
+            } else {
+                drawFrame(now, true);
+                rafId = 0;
+            }
+        };
+
+        const ensureLoop = () => {
+            if (destroyed || !inView || !texReady || rafId) return;
+            lastTime = performance.now();
+            rafId = requestAnimationFrame(tick);
+        };
+
+        const getUv = (event) => {
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return null;
+            return [
+                clamp((event.clientX - rect.left) / rect.width, 0, 1),
+                clamp(1 - (event.clientY - rect.top) / rect.height, 0, 1)
+            ];
+        };
+
+        const onPointerEnter = (event) => {
+            if (event.pointerType === "touch") return;
+            if (!texReady || !title.classList.contains("is-liquid-ready")) {
+                rasterizeTitle();
+            }
+            const uv = getUv(event);
+            if (!uv) return;
+            targetMouse[0] = uv[0];
+            targetMouse[1] = uv[1];
+            smoothMouse[0] = uv[0];
+            smoothMouse[1] = uv[1];
+            velocity[0] = 0;
+            velocity[1] = 0;
+            hasDirection = false;
+            motionVal = 0;
+            activityVal = 0;
+            fadeStart = 0;
+            fadeInitial = 0;
+            lastMoveTime = performance.now();
+            hoverTarget = 1;
+            ensureLoop();
+        };
+
+        const onPointerMove = (event) => {
+            if (event.pointerType === "touch") return;
+            const uv = getUv(event);
+            if (!uv) return;
+            if (!hoverTarget) {
+                onPointerEnter(event);
+                return;
+            }
+            targetMouse[0] = uv[0];
+            targetMouse[1] = uv[1];
+            lastMoveTime = performance.now();
+            ensureLoop();
+        };
+
+        const onPointerLeave = () => {
+            hoverTarget = 0;
+            ensureLoop();
+        };
+
+        const localCtrl = new AbortController();
+        title.addEventListener("pointerenter", onPointerEnter, { signal: localCtrl.signal });
+        title.addEventListener("pointermove", onPointerMove, { signal: localCtrl.signal });
+        title.addEventListener("pointerleave", onPointerLeave, { signal: localCtrl.signal });
+
+        const ro = typeof ResizeObserver !== "undefined"
+            ? new ResizeObserver(() => {
+                if (destroyed) return;
+                if (title.classList.contains("is-liquid-ready")) {
+                    rasterizeTitle();
+                }
+            })
+            : null;
+        ro?.observe(title);
+
+        const io = typeof IntersectionObserver !== "undefined"
+            ? new IntersectionObserver(
+                (entries) => {
+                    inView = !!entries[0]?.isIntersecting;
+                    if (!inView && rafId) {
+                        cancelAnimationFrame(rafId);
+                        rafId = 0;
+                        hoverTarget = 0;
+                        hoverVal = 0;
+                        activityVal = 0;
+                        motionVal = 0;
+                        velocity[0] = 0;
+                        velocity[1] = 0;
+                        drawFrame(performance.now(), true);
+                    }
+                },
+                { rootMargin: "200px 0px" }
+            )
+            : null;
+        io?.observe(title);
+
+        const themeObserver = typeof MutationObserver !== "undefined"
+            ? new MutationObserver(() => {
+                if (destroyed) return;
+                if (title.classList.contains("is-liquid-ready")) {
+                    rasterizeTitle();
+                }
+            })
+            : null;
+        themeObserver?.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+        let readyTimer = 0;
+        let heroGateObserver = null;
+
+        const activateWhenReady = () => {
+            if (destroyed) return;
+            rasterizeTitle();
+        };
+
+        const scheduleActivate = () => {
+            if (!isHeroTitle) {
+                activateWhenReady();
+                return;
+            }
+            const heroSection = document.getElementById("home");
+            const isGated = document.documentElement.classList.contains("js-hero-gate");
+            if (!isGated || !heroSection) {
+                activateWhenReady();
+                return;
+            }
+            const waitAfterHeroReady = () => {
+                const lastLine = title.querySelector(".hero-name-line:last-of-type");
+                if (lastLine) {
+                    lastLine.addEventListener(
+                        "animationend",
+                        () => {
+                            clearTimeout(readyTimer);
+                            activateWhenReady();
+                        },
+                        { once: true, signal: localCtrl.signal }
+                    );
+                }
+                readyTimer = window.setTimeout(activateWhenReady, 1200);
+            };
+            if (heroSection.classList.contains("is-hero-ready")) {
+                waitAfterHeroReady();
+            } else if (typeof MutationObserver !== "undefined") {
+                heroGateObserver = new MutationObserver(() => {
+                    if (heroSection.classList.contains("is-hero-ready")) {
+                        heroGateObserver?.disconnect();
+                        heroGateObserver = null;
+                        waitAfterHeroReady();
+                    }
+                });
+                heroGateObserver.observe(heroSection, { attributes: true, attributeFilter: ["class"] });
+                readyTimer = window.setTimeout(activateWhenReady, 2200);
+            } else {
+                readyTimer = window.setTimeout(activateWhenReady, 1600);
+            }
+        };
+
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => {
+                if (!destroyed) scheduleActivate();
+            });
+        } else {
+            scheduleActivate();
+        }
+
+        return () => {
+            destroyed = true;
+            clearTimeout(readyTimer);
+            if (rafId) cancelAnimationFrame(rafId);
+            localCtrl.abort();
+            ro?.disconnect();
+            io?.disconnect();
+            themeObserver?.disconnect();
+            heroGateObserver?.disconnect();
+            gl.deleteTexture(texture);
+            gl.deleteBuffer(buffer);
+            gl.deleteProgram(program);
+            canvas.remove();
+            title.classList.remove("is-liquid-ready");
+        };
+    };
+
+    const unmountAll = () => {
+        while (teardowns.length) {
+            const fn = teardowns.pop();
+            fn?.();
+        }
+    };
+
+    const sync = () => {
+        if (desktopQuery.matches && !reducedQuery.matches) {
+            if (!teardowns.length) {
+                titles.forEach((t) => {
+                    const td = mountTitle(t);
+                    if (td) teardowns.push(td);
+                });
+            }
+        } else {
+            unmountAll();
+        }
+    };
+
+    desktopQuery.addEventListener("change", sync, { signal });
+    reducedQuery.addEventListener("change", sync, { signal });
+    signal?.addEventListener("abort", unmountAll);
+    sync();
+}
+
 function initContactCopy(signal) {
     const button = document.querySelector("#contact .contact-copy");
     if (!button) return;
 
     const email = button.getAttribute("data-copy") || "";
-    const idleLabel = button.textContent;
+    const idleLabel = button.dataset.rollOriginal || button.textContent.trim();
     const copiedLabel = button.getAttribute("data-copied") || idleLabel;
 
     button.addEventListener(
@@ -1224,9 +2001,9 @@ function initContactCopy(signal) {
                 field.remove();
             }
 
-            button.textContent = copiedLabel;
+            setRollLabel(button, copiedLabel);
             window.setTimeout(() => {
-                button.textContent = idleLabel;
+                setRollLabel(button, idleLabel);
             }, 1600);
         },
         { signal }
@@ -1794,7 +2571,9 @@ function bindPageInteractions({ skipHero = false, skipHeroBgInit = false } = {})
     if (typeof window.initGithubGraph === "function") {
         initGithubGraph(signal);
     }
+    initTextRollHover(signal);
     initContactCopy(signal);
+    initLiquidTitles(signal);
     initAboutMeCursor(signal);
     initProfileTitleRotate(signal);
     initProfileIntroAnimations(signal);

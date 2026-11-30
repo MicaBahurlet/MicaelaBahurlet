@@ -726,12 +726,12 @@ header.header--solid {
 }
 
 header.header--solid .nav-list li a {
-  color: var(--color-ink-soft);
+  color: #111111;
 }
 
 header.header--solid .nav-list li a:hover {
-  color: var(--color-teal-deep);
-  font-weight: 700;
+  color: #000000;
+  font-weight: 600;
 }
 
 header.header--solid .dark-mode-btn,
@@ -840,13 +840,17 @@ nav {
 
 .nav-list li a {
   text-decoration: none;
-  color: rgba(255, 255, 255, 0.85);
-  transition: color 0.25s ease, font-weight 0.15s ease;
+  color: rgba(255, 255, 255, 0.92);
+  text-transform: uppercase;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  transition: color 0.25s ease;
 }
 
 .nav-list li a:hover {
   color: #ffffff;
-  font-weight: 800;
+  font-weight: 600;
   filter: none;
   -webkit-filter: none;
 }
@@ -1215,6 +1219,101 @@ html.js-hero-gate #home.hero-modern.is-hero-ready .hero-visual {
   color: #f4f7f6;
   position: relative;
   z-index: 1;
+  overflow: visible;
+}
+
+.liquid-title-canvas {
+  position: absolute;
+  inset: -32px;
+  width: calc(100% + 64px);
+  height: calc(100% + 64px);
+  pointer-events: none;
+  z-index: 2;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.TextHero .hero-name.is-liquid-ready .liquid-title-canvas,
+.contact-title.is-liquid-ready .liquid-title-canvas {
+  opacity: 1;
+}
+
+.TextHero .hero-name.is-liquid-ready .hero-name-line,
+.contact-title.is-liquid-ready .contact-title-strong {
+  animation: none !important;
+  transform: none !important;
+  opacity: 0 !important;
+}
+
+/* Kinetic letter-roll hover (navbar y botones de texto) */
+.text-roll-host {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.text-roll {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  line-height: 1.2;
+  white-space: pre;
+  vertical-align: middle;
+}
+
+.text-roll--italic {
+  font-style: italic;
+}
+
+.text-roll-layer {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  width: max-content;
+  white-space: pre;
+  color: inherit;
+}
+
+.text-roll-char {
+  display: inline-block;
+  flex-shrink: 0;
+  color: inherit;
+  will-change: transform;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--char-rev, 0) * 20ms);
+}
+
+.text-roll-layer--top .text-roll-char {
+  transform: translateY(0%);
+}
+
+.text-roll-layer--bottom .text-roll-char {
+  transform: translateY(115%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .text-roll-host:hover .text-roll-char,
+  .text-roll-host:focus-visible .text-roll-char {
+    transition-duration: 0.44s;
+    transition-delay: calc(var(--char-i, 0) * 28ms);
+  }
+
+  .text-roll-host:hover .text-roll-layer--top .text-roll-char,
+  .text-roll-host:focus-visible .text-roll-layer--top .text-roll-char {
+    transform: translateY(-115%);
+  }
+
+  .text-roll-host:hover .text-roll-layer--bottom .text-roll-char,
+  .text-roll-host:focus-visible .text-roll-layer--bottom .text-roll-char {
+    transform: translateY(0%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-roll-char {
+    transition: none;
+  }
 }
 
 .TextHero .hero-name-line {
@@ -2162,6 +2261,10 @@ footer {
   width: 100%;
 }
 
+#FormacionAcademica .formacion-card.is-formacion-hidden {
+  display: none;
+}
+
 #FormacionAcademica .formacion-card {
   background: #ffffff;
   border: 1px solid #e8e8e8;
@@ -2758,6 +2861,8 @@ footer {
 }
 
 .MoreFormacionBtn {
+  display: flex;
+  margin-top: 1.75rem;
   background: var(--color-teal-deep, #2f6f6b);
   border-radius: var(--radius-md, 12px);
   color: #ffffff !important;
@@ -2770,6 +2875,10 @@ footer {
   align-items: center;
   gap: 0.5rem;
   cursor: pointer;
+}
+
+#btnCargarMasFormacion[hidden] {
+  display: none !important;
 }
 
 .MoreFormacionBtn:hover {
@@ -2809,6 +2918,8 @@ footer {
 }
 
 .contact-title {
+  position: relative;
+  overflow: visible;
   margin: 0;
   font-family: "Syne", "Montserrat", sans-serif;
   font-weight: 800;
@@ -3781,11 +3892,12 @@ body.dark-mode header:not(.header--solid) {
 }
 
 body.dark-mode header.header--solid .nav-list li a {
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.9);
 }
 
 body.dark-mode header.header--solid .nav-list li a:hover {
   color: #ffffff;
+  font-weight: 600;
 }
 
 body.dark-mode header.header--solid .dark-mode-btn,

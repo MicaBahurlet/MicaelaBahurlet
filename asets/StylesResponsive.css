@@ -359,12 +359,7 @@
         width: 100%;
     }
 
-    #FormacionAcademica .formacion-card.is-hidden-mobile {
-        display: none;
-    }
-
     .MoreFormacionBtn {
-        display: none;
         width: 100%;
         justify-content: center;
         margin-top: 1.25rem;
