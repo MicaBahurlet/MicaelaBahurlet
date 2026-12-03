@@ -1397,7 +1397,7 @@
   }
 
   .profile-stats li + li {
-    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 1px solid rgba(23, 22, 21, 0.1);
     border-top: none;
   }
 
@@ -1449,10 +1449,6 @@
     gap: 0.2rem;
     padding: 0.3rem 0.35rem;
     width: auto;
-    /* Reduce backdrop-filter cost on iOS: simpler blur */
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    background: rgba(10, 18, 28, 0.88);
   }
   .floating-nav-logo {
     width: 36px;
