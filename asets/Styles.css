@@ -1761,6 +1761,7 @@ html.js-hero-gate #home.hero-modern.is-hero-ready .hero-visual {
 #about,
 #Certificates,
 #contact,
+#TOP,
 footer {
   position: relative;
   z-index: 2;
@@ -3097,8 +3098,12 @@ button a:visited,
 }
 
 #TOP {
-  margin-bottom: 9rem;
-  
+  width: min(100% - 2.5rem, 1150px);
+  margin: 0 auto 2.25rem;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
 }
 
 .TOP {
@@ -3108,15 +3113,11 @@ button a:visited,
   transition: all 0.2s;
   padding: 12px 25px;
   border-radius: 80px;
-  /* color: #332e2e; */
   border: #332e2e solid 0.5px;
-  /* background-color: #8fc1be; */
-  /* background-image: url('../img/Btn4.jpg');  */
-  display: flex;
+  display: inline-flex;
   align-items: center;
   font-size: 19px;
-  position: absolute;
-  right: 4rem;
+  position: static;
 
   -webkit-border-radius: 80px;
   -moz-border-radius: 80px;

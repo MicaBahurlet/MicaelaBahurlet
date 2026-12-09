@@ -1164,6 +1164,11 @@
         text-shadow: none;
     }
 
+    #TOP {
+        width: min(100% - 2.5rem, 800px);
+        margin-bottom: 2rem;
+    }
+
 
 
     #OtrosTrabajos{
