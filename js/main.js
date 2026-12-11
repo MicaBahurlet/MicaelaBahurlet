@@ -1652,7 +1652,7 @@ void main() {
             }
 
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.textBaseline = "middle";
+            ctx.textBaseline = "alphabetic";
             ctx.textAlign = "left";
 
             const rad = ((125 - 90) * Math.PI) / 180;
@@ -1704,8 +1704,16 @@ void main() {
                         ctx.fillStyle = style.color;
                     }
 
+                    const probe = document.createElement("span");
+                    probe.setAttribute("aria-hidden", "true");
+                    probe.textContent = "\u200b";
+                    probe.style.cssText = "display:inline-block;height:0;width:0;vertical-align:baseline;overflow:hidden;pointer-events:none;";
+                    parent.insertBefore(probe, parent.firstChild);
+                    const baseline = probe.getBoundingClientRect().top;
+                    probe.remove();
+
                     const drawX = textRect.left - bounds.left + BLEED;
-                    const drawY = textRect.top - bounds.top + textRect.height / 2 + BLEED;
+                    const drawY = baseline - bounds.top + BLEED;
                     ctx.fillText(text, drawX, drawY);
                     return;
                 }
@@ -1971,18 +1979,7 @@ void main() {
                 return;
             }
             const waitAfterHeroReady = () => {
-                const lastLine = title.querySelector(".hero-name-line:last-of-type");
-                if (lastLine) {
-                    lastLine.addEventListener(
-                        "animationend",
-                        () => {
-                            clearTimeout(readyTimer);
-                            activateWhenReady();
-                        },
-                        { once: true, signal: localCtrl.signal }
-                    );
-                }
-                readyTimer = window.setTimeout(activateWhenReady, 1200);
+                activateWhenReady();
             };
             if (heroSection.classList.contains("is-hero-ready")) {
                 waitAfterHeroReady();

@@ -998,7 +998,6 @@ html.js-hero-gate .hero-modern.is-hero-ready .hero-content-wrapper {
 }
 
 html.js-hero-gate #home.hero-modern .hero-eyebrow,
-html.js-hero-gate #home.hero-modern .hero-name-line,
 html.js-hero-gate #home.hero-modern .TextHero h2,
 html.js-hero-gate #home.hero-modern .line-text,
 html.js-hero-gate #home.hero-modern .hero-dock,
@@ -1009,7 +1008,9 @@ html.js-hero-gate #home.hero-modern .hero-visual {
 }
 
 html.js-hero-gate #home.hero-modern .hero-name-line {
-  transform: translate3d(0, 60px, 0);
+  opacity: 1;
+  transform: none;
+  animation: none;
 }
 
 html.js-hero-gate #home.hero-modern .highlight-text {
@@ -1018,14 +1019,6 @@ html.js-hero-gate #home.hero-modern .highlight-text {
 
 html.js-hero-gate #home.hero-modern.is-hero-ready .hero-eyebrow {
   animation: hero-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
-}
-
-html.js-hero-gate #home.hero-modern.is-hero-ready .hero-name-line:nth-child(1) {
-  animation: hero-rise-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
-}
-
-html.js-hero-gate #home.hero-modern.is-hero-ready .hero-name-line:nth-child(2) {
-  animation: hero-rise-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.27s both;
 }
 
 html.js-hero-gate #home.hero-modern.is-hero-ready .TextHero h2 {
@@ -1058,17 +1051,6 @@ html.js-hero-gate #home.hero-modern.is-hero-ready .hero-scroll-hint {
 
 html.js-hero-gate #home.hero-modern.is-hero-ready .hero-visual {
   animation: hero-visual-in 1s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes hero-rise-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 60px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
 }
 
 @keyframes hero-fade-up {
@@ -1238,6 +1220,9 @@ html.js-hero-gate #home.hero-modern.is-hero-ready .hero-visual {
   position: relative;
   z-index: 1;
   overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
 }
 
 .liquid-title-canvas {
@@ -1262,6 +1247,9 @@ html.js-hero-gate #home.hero-modern.is-hero-ready .hero-visual {
   animation: none !important;
   transform: none !important;
   opacity: 0 !important;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
 }
 
 /* Kinetic letter-roll hover (navbar y botones de texto) */
@@ -2956,6 +2944,9 @@ footer {
   line-height: 0.9;
   letter-spacing: -0.04em;
   color: var(--color-ink, #2e2b28);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
 }
 
 .contact-title-strong {
@@ -3311,6 +3302,18 @@ button a:visited,
   color: #4a5568 !important;
 }
 
+.timeline-technologies .tech-item img.tech-item-icon {
+  filter: brightness(0);
+  opacity: 0.72;
+}
+
+.timeline-technologies .tech-item,
+.timeline-technologies .tech-item * {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
 .timeline-technologies .tech-item i[class*="devicon"] {
   font-size: 1.1rem;
 }
@@ -3357,7 +3360,7 @@ button a:visited,
 .timeline-highlight-label {
   display: block;
   margin-bottom: 0.35rem;
-  font-size: 1.02rem;
+  font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -3366,26 +3369,100 @@ button a:visited,
 
 .timeline-highlight-text {
   display: block;
-  max-width: 34rem;
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-weight: 400;
-  line-height: 1.5;
+  line-height: 1.6;
   color: #5c656e;
 }
 
 @media (min-width: 992px) {
+  .timeline::before {
+    left: 0;
+  }
+
+  .timeline-item {
+    margin-bottom: 0;
+    padding-left: 2.25rem;
+  }
+
+  .timeline-dot {
+    top: 0.55rem;
+    left: -3px;
+  }
+
+  .timeline-content {
+    display: grid;
+    grid-template-columns: minmax(14rem, 26%) minmax(0, 1fr);
+    column-gap: 3rem;
+    align-items: start;
+    background: transparent;
+    box-shadow: none;
+    border: none;
+    border-radius: 0;
+    padding: 0 0 2.75rem;
+    margin-bottom: 2.75rem;
+    border-bottom: 1px solid rgba(51, 46, 46, 0.14);
+  }
+
+  .timeline-content::before {
+    display: none;
+  }
+
+  .timeline-item:last-child .timeline-content {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .timeline-aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    align-self: start;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .timeline-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.55rem;
+    margin-bottom: 0;
+  }
+
+  .timeline-company {
+    margin-bottom: 0;
+  }
+
+  .timeline-main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  .timeline-technologies {
+    width: 100%;
+    margin-top: 1.15rem;
+    padding-top: 0;
+    border-top: none;
+  }
+
   .timeline-description {
     display: none;
   }
 
   .timeline-highlights {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0.85rem 1.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 1.35rem;
   }
 
-  .timeline-highlights:has(li:nth-child(2)) {
-    grid-template-columns: 1fr 1fr;
+  .timeline-highlights li {
+    width: 100%;
+    text-align: left;
   }
 }
 
@@ -3397,7 +3474,7 @@ button a:visited,
   .timeline-progress {
     display: block;
     position: absolute;
-    left: 50px;
+    left: 0;
     top: 0;
     width: 2px;
     height: 100%;
@@ -3438,10 +3515,6 @@ button a:visited,
   .timeline-item.is-active .timeline-date {
     background: var(--color-teal-deep, #2f6f6b);
     color: #ffffff;
-  }
-
-  .timeline-item.is-active .timeline-content {
-    border-color: var(--color-teal, #3a7d78);
   }
 }
 
@@ -4338,6 +4411,24 @@ body.dark-mode .timeline-content::before {
   border-right-color: #28282a;
 }
 
+@media (min-width: 992px) {
+  body.dark-mode .timeline-content {
+    background: transparent;
+    box-shadow: none;
+    border: none;
+    border-radius: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  body.dark-mode .timeline-content::before {
+    display: none;
+  }
+
+  body.dark-mode .timeline-item:last-child .timeline-content {
+    border-bottom: none;
+  }
+}
+
 body.dark-mode .timeline-header h3,
 body.dark-mode .timeline-company,
 body.dark-mode .timeline-description,
@@ -4367,6 +4458,11 @@ body.dark-mode .tech-item:hover {
 body.dark-mode .tech-item i:not([class*="devicon"]),
 body.dark-mode .tech-item .tech-item-icon {
   color: #ffffff;
+}
+
+body.dark-mode .timeline-technologies .tech-item img.tech-item-icon {
+  filter: brightness(0) invert(1);
+  opacity: 0.92;
 }
 
 /* Formacion Academica */
@@ -5045,7 +5141,14 @@ body.dark-mode .carousel-control-next {
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
 }
-.floating-nav-list .fn-num { color: #8fc1be; font-weight: 700; }
+.floating-nav-list .fn-num {
+  color: #ffffff;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.floating-nav-list a.is-active .fn-num {
+  color: #8fc1be;
+}
 
 .floating-nav-list .fn-label {
   display: inline-block;
