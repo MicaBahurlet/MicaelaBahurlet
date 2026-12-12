@@ -573,11 +573,15 @@
         font-size: 1.2rem;
     }
 
+    .timeline-aside {
+        padding-bottom: 0.35rem;
+    }
+
     .timeline-date {
         display: inline-block;
         font-size: 0.8rem;
         padding: 0.2rem 0.6rem;
-        margin-bottom: 1rem;
+        margin-bottom: 1.25rem;
     }
 
     .timeline-company {
@@ -1025,11 +1029,15 @@
         font-size: 1.3rem;
     }
 
+    .timeline-aside {
+        padding-bottom: 0.35rem;
+    }
+
     .timeline-date {
         display: inline-block;
         font-size: 0.85rem;
         padding: 0.25rem 0.7rem;
-        margin-bottom: 1rem;
+        margin-bottom: 1.25rem;
     }
 
     .timeline-company {

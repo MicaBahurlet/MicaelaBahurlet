@@ -2135,23 +2135,119 @@ function initExperienceScroll() {
 
     experienceMedia.add("(min-width: 992px)", () => {
         const timeline = document.querySelector("#timeline .timeline");
-        const progress = timeline ? timeline.querySelector(".timeline-progress") : null;
         const items = timeline ? gsap.utils.toArray(timeline.querySelectorAll(".timeline-item")) : [];
-        if (!timeline || !progress || !items.length) return;
-
         const section = document.querySelector("#timeline");
-        gsap.set(progress, { scaleY: 0, transformOrigin: "top center" });
-        gsap.to(progress, {
-            scaleY: 1,
-            ease: "none",
-            scrollTrigger: {
-                trigger: section,
-                start: "top center",
-                end: "bottom center",
-                scrub: true,
-                id: "experience-line",
-            },
+        if (!timeline || !section || !items.length) return;
+
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("class", "timeline-graph");
+        svg.setAttribute("aria-hidden", "true");
+        const defs = document.createElementNS(ns, "defs");
+        const clip = document.createElementNS(ns, "clipPath");
+        clip.setAttribute("id", "timeline-graph-clip");
+        const reveal = document.createElementNS(ns, "rect");
+        reveal.setAttribute("x", "0");
+        reveal.setAttribute("y", "0");
+        reveal.setAttribute("width", "0");
+        reveal.setAttribute("height", "0");
+        clip.appendChild(reveal);
+        defs.appendChild(clip);
+        const group = document.createElementNS(ns, "g");
+        group.setAttribute("clip-path", "url(#timeline-graph-clip)");
+        const mainPath = document.createElementNS(ns, "path");
+        mainPath.setAttribute("class", "timeline-graph-main");
+        mainPath.setAttribute("stroke", "var(--graph-main)");
+        svg.append(defs, mainPath, group);
+        timeline.prepend(svg);
+        timeline.classList.add("has-graph");
+
+        const branchColors = ["--graph-1", "--graph-2", "--graph-3", "--graph-4", "--graph-5"];
+        const branchPaths = items.map((item, index) => {
+            const path = document.createElementNS(ns, "path");
+            const color = branchColors[index % branchColors.length];
+            path.setAttribute("class", "timeline-graph-branch");
+            path.setAttribute("stroke", `var(${color})`);
+            item.style.setProperty("--branch", `var(${color})`);
+            group.appendChild(path);
+            return path;
         });
+
+        const draw = { progress: 0 };
+        let graphHeight = 0;
+
+        const branchPath = (mainX, yStart, y, lane) => {
+            const span = y - yStart;
+            if (span < 36) return "";
+            const join = Math.max(56, Math.min(120, span * 0.34));
+            if (span <= join * 2) {
+                const mid = (yStart + y) / 2;
+                return `M ${mainX} ${yStart} C ${mainX} ${yStart + span * 0.45}, ${lane} ${mid}, ${lane} ${mid} C ${lane} ${y - span * 0.2}, ${mainX} ${y}, ${mainX} ${y}`;
+            }
+            const yIn = yStart + join;
+            const yOut = y - join;
+            return `M ${mainX} ${yStart} C ${mainX} ${yStart + join * 0.72}, ${lane} ${yStart + join * 0.28}, ${lane} ${yIn} L ${lane} ${yOut} C ${lane} ${y - join * 0.28}, ${mainX} ${y - join * 0.72}, ${mainX} ${y}`;
+        };
+
+        const layout = () => {
+            const styles = getComputedStyle(timeline);
+            const rail = parseFloat(styles.getPropertyValue("--timeline-rail")) || 72;
+            const mainX = parseFloat(styles.getPropertyValue("--timeline-main-x")) || 54;
+            const timelineRect = timeline.getBoundingClientRect();
+            graphHeight = Math.max(1, timelineRect.height);
+            svg.setAttribute("viewBox", `0 0 ${rail} ${graphHeight}`);
+            reveal.setAttribute("width", String(rail));
+
+            const points = items.map((item) => {
+                const dot = item.querySelector(".timeline-dot");
+                if (!dot) return 0;
+                const rect = dot.getBoundingClientRect();
+                return rect.top + rect.height / 2 - timelineRect.top;
+            });
+
+            mainPath.setAttribute("d", `M ${mainX} 0 L ${mainX} ${graphHeight}`);
+
+            points.forEach((y, index) => {
+                const yStart = index === 0 ? 0 : points[index - 1];
+                const side = index % 2 === 0 ? -1 : 1;
+                const depth = index % 4 < 2 ? 46 : 28;
+                const lane = mainX + side * depth;
+                branchPaths[index].setAttribute("d", branchPath(mainX, yStart, y, lane));
+            });
+
+            reveal.setAttribute("height", String(graphHeight * draw.progress));
+        };
+
+        let layoutFrame = 0;
+        const scheduleLayout = () => {
+            cancelAnimationFrame(layoutFrame);
+            layoutFrame = requestAnimationFrame(layout);
+        };
+        const resizeObserver = new ResizeObserver(scheduleLayout);
+        resizeObserver.observe(timeline);
+        ScrollTrigger.addEventListener("refresh", scheduleLayout);
+
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduced) {
+            draw.progress = 1;
+            layout();
+        } else {
+            layout();
+            gsap.to(draw, {
+                progress: 1,
+                ease: "none",
+                onUpdate: () => {
+                    reveal.setAttribute("height", String(graphHeight * draw.progress));
+                },
+                scrollTrigger: {
+                    trigger: section,
+                    start: "top center",
+                    end: "bottom center",
+                    scrub: true,
+                    id: "experience-line",
+                },
+            });
+        }
 
         items.forEach((item, index) => {
             const sync = (self) => {
@@ -2169,7 +2265,13 @@ function initExperienceScroll() {
         });
 
         return () => {
+            cancelAnimationFrame(layoutFrame);
+            resizeObserver.disconnect();
+            ScrollTrigger.removeEventListener("refresh", scheduleLayout);
             clearExperienceActiveState();
+            svg.remove();
+            timeline.classList.remove("has-graph");
+            items.forEach((item) => item.style.removeProperty("--branch"));
         };
     });
 }

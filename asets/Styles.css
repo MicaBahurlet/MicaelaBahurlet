@@ -3376,6 +3376,11 @@ button a:visited,
 }
 
 @media (min-width: 992px) {
+  .timeline {
+    --timeline-rail: 128px;
+    --timeline-main-x: 64px;
+  }
+
   .timeline::before {
     left: 0;
   }
@@ -3388,6 +3393,56 @@ button a:visited,
   .timeline-dot {
     top: 0.55rem;
     left: -3px;
+  }
+
+  .timeline.has-graph::before,
+  .timeline.has-graph .timeline-progress {
+    display: none;
+  }
+
+  .timeline.has-graph .timeline-item {
+    padding-left: calc(var(--timeline-rail) + 1.35rem);
+  }
+
+  .timeline.has-graph .timeline-dot {
+    top: calc(0.55rem - 4px);
+    left: calc(var(--timeline-main-x) - 8px);
+    width: 16px;
+    height: 16px;
+    background: #f7f7f5;
+    border: 3px solid var(--branch, #2f6f6b);
+    box-shadow: none;
+  }
+
+  .timeline-graph {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--timeline-rail);
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 1;
+    --graph-main: #2f6f6b;
+    --graph-1: #e7a898;
+    --graph-2: #d4b0d6;
+    --graph-3: #e4c56e;
+    --graph-4: #8fc9ae;
+    --graph-5: #f0b8b8;
+  }
+
+  .timeline-graph path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .timeline-graph-main {
+    stroke-width: 4.5px;
+  }
+
+  .timeline-graph-branch {
+    stroke-width: 4px;
   }
 
   .timeline-content {
@@ -3510,6 +3565,12 @@ button a:visited,
   .timeline-item.is-active .timeline-dot {
     background: var(--color-teal-deep, #2f6f6b);
     box-shadow: 0 0 0 3px var(--color-teal-deep, #2f6f6b);
+  }
+
+  .timeline.has-graph .timeline-item.is-active .timeline-dot {
+    background: #f7f7f5;
+    border-color: var(--branch, var(--color-teal-deep, #2f6f6b));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--branch, #2f6f6b) 35%, transparent);
   }
 
   .timeline-item.is-active .timeline-date {
@@ -4400,6 +4461,21 @@ body.dark-mode #timeline {
 
 body.dark-mode .timeline-container h2 {
   color: #ffffff;
+}
+
+body.dark-mode .timeline-graph {
+  --graph-main: #b7e4e0;
+  --graph-1: #f3c7b8;
+  --graph-2: #e4c4e4;
+  --graph-3: #f0d48a;
+  --graph-4: #b7e0cb;
+  --graph-5: #f6cccc;
+}
+
+body.dark-mode .timeline.has-graph .timeline-dot,
+body.dark-mode .timeline.has-graph .timeline-item.is-active .timeline-dot {
+  background: #1c1c1e;
+  border-color: var(--branch, #b7e4e0);
 }
 
 body.dark-mode .timeline-content {
