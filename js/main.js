@@ -943,6 +943,123 @@ function initFormacionLoadMore(signal) {
     updateFormacionCards();
 }
 
+function initFormacionTranscript(signal) {
+    const card = document.querySelector("#FormacionAcademica .formacion-card--transcript");
+    const panel = card?.querySelector(".formacion-transcript");
+    if (!card || !panel) return;
+
+    const desktopQuery = window.matchMedia("(min-width: 992px) and (hover: hover)");
+    const header = document.querySelector("header");
+    const VIEWPORT_GAP = 16;
+    let openTimer = 0;
+    let closeTimer = 0;
+    let positionFrame = 0;
+
+    const placePanel = () => {
+        positionFrame = 0;
+        if (!card.classList.contains("is-transcript-open")) return;
+
+        const headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+        const minTop = headerBottom + VIEWPORT_GAP;
+        const maxBottom = window.innerHeight - VIEWPORT_GAP;
+        const available = Math.max(160, maxBottom - minTop);
+
+        panel.style.maxHeight = `${available}px`;
+        const panelHeight = Math.min(panel.scrollHeight, available);
+        const cardTop = card.getBoundingClientRect().top;
+        const preferredTop = cardTop - 8;
+        const top = Math.min(Math.max(preferredTop, minTop), maxBottom - panelHeight);
+        panel.style.top = `${Math.round(top - cardTop)}px`;
+    };
+
+    const schedulePlace = () => {
+        if (!positionFrame) positionFrame = requestAnimationFrame(placePanel);
+    };
+
+    const setOpen = (open) => {
+        clearTimeout(openTimer);
+        clearTimeout(closeTimer);
+        if (open) {
+            card.classList.add("is-transcript-open");
+            placePanel();
+        } else {
+            card.classList.remove("is-transcript-open");
+        }
+        card.setAttribute("aria-expanded", String(open));
+    };
+
+    window.addEventListener("scroll", schedulePlace, { passive: true, signal });
+    window.addEventListener("resize", schedulePlace, { signal });
+
+    const syncAccess = () => {
+        if (desktopQuery.matches) {
+            card.setAttribute("tabindex", "0");
+            card.setAttribute("aria-controls", panel.id);
+            card.setAttribute("aria-expanded", String(card.classList.contains("is-transcript-open")));
+        } else {
+            setOpen(false);
+            card.removeAttribute("tabindex");
+            card.removeAttribute("aria-controls");
+            card.removeAttribute("aria-expanded");
+        }
+    };
+
+    card.addEventListener(
+        "pointerenter",
+        () => {
+            if (!desktopQuery.matches) return;
+            clearTimeout(closeTimer);
+            openTimer = window.setTimeout(() => setOpen(true), 120);
+        },
+        { signal }
+    );
+
+    card.addEventListener(
+        "pointerleave",
+        () => {
+            clearTimeout(openTimer);
+            if (card.contains(document.activeElement)) return;
+            closeTimer = window.setTimeout(() => setOpen(false), 180);
+        },
+        { signal }
+    );
+
+    card.addEventListener(
+        "focusin",
+        () => {
+            if (desktopQuery.matches) setOpen(true);
+        },
+        { signal }
+    );
+
+    card.addEventListener(
+        "focusout",
+        (event) => {
+            if (!card.contains(event.relatedTarget) && !card.matches(":hover")) setOpen(false);
+        },
+        { signal }
+    );
+
+    card.addEventListener(
+        "keydown",
+        (event) => {
+            if (event.key !== "Escape" || !card.classList.contains("is-transcript-open")) return;
+            event.stopPropagation();
+            setOpen(false);
+        },
+        { signal }
+    );
+
+    desktopQuery.addEventListener("change", syncAccess, { signal });
+    signal?.addEventListener("abort", () => {
+        clearTimeout(openTimer);
+        clearTimeout(closeTimer);
+        cancelAnimationFrame(positionFrame);
+    });
+
+    syncAccess();
+}
+
 function initCertificatesLoadMore(signal) {
     const gallery = document.querySelector("#Certificates .certificates-gallery");
     const btn = document.getElementById("btnCargarMasCertificados");
@@ -2743,6 +2860,7 @@ function bindPageInteractions({ skipHero = false, skipHeroBgInit = false } = {})
     initCertificatesLoadMore(signal);
     initProjectsLoadMore(signal);
     initFormacionLoadMore(signal);
+    initFormacionTranscript(signal);
     initFloatingNav(signal);
     initLanguageSwitch(signal);
     initSkillsAccordion(signal);
