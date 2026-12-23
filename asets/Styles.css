@@ -2271,27 +2271,32 @@ footer {
 }
 
 #FormacionAcademica .formacion-card {
-  background: #ffffff;
-  border: 1px solid #e8e8e8;
-  border-radius: 16px;
-  padding: 1.8rem 1.5rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.8rem;
+  background: var(--glass-stats-bg);
+  border: 1px solid var(--glass-stats-border);
+  border-radius: 18px;
+  box-shadow: var(--glass-stats-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  padding: 1.6rem 1.5rem 1.4rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto 1fr;
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.45rem;
   transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
   cursor: default;
   position: relative;
-  overflow: hidden;
 }
 
 #FormacionAcademica .formacion-card::before {
   content: '';
   position: absolute;
   top: 0;
-  left: 0;
-  width: 100%;
+  left: 18px;
+  right: 18px;
   height: 3px;
+  border-radius: 0 0 3px 3px;
   background: #8fc1be;
   transform: scaleX(0);
   transform-origin: left;
@@ -2299,9 +2304,9 @@ footer {
 }
 
 #FormacionAcademica .formacion-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 12px 32px rgba(143, 193, 190, 0.18);
-  border-color: #8fc1be;
+  transform: translateY(-4px);
+  box-shadow: 0 18px 38px -18px rgba(47, 111, 107, 0.32);
+  border-color: rgba(143, 193, 190, 0.75);
 }
 
 #FormacionAcademica .formacion-card:hover::before {
@@ -2309,29 +2314,40 @@ footer {
 }
 
 #FormacionAcademica .formacion-card-logo {
-  width: 48px;
-  height: 48px;
+  grid-column: 1 / -1;
+  width: 52px;
+  height: 52px;
+  padding: 7px;
   object-fit: contain;
-  border-radius: 8px;
-  margin-bottom: 0.3rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(23, 22, 21, 0.06);
+  box-sizing: border-box;
+  margin-bottom: 0.45rem;
 }
 
 #FormacionAcademica .formacion-card-title {
-  font-size: 1rem;
+  grid-column: 1 / -1;
+  font-size: 1.02rem;
   font-weight: 700;
   color: #332e2e;
-  line-height: 1.4;
-  margin: 0;
+  line-height: 1.35;
+  margin: 0 0 0.15rem;
 }
 
 #FormacionAcademica .formacion-card-institution {
-  font-size: 0.85rem;
-  color: #666;
-  line-height: 1.4;
+  grid-column: 1 / -1;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5c656e;
+  line-height: 1.45;
   margin: 0;
 }
 
 #FormacionAcademica .formacion-card-duration {
+  grid-column: 1 / -1;
   margin: 0;
   font-size: 0.8rem;
   font-weight: 600;
@@ -2340,12 +2356,313 @@ footer {
 }
 
 #FormacionAcademica .formacion-card-status {
+  grid-column: 1;
+  grid-row: 5;
+  align-self: end;
+  justify-self: start;
   display: inline-block;
   font-size: 0.75rem;
   font-weight: 600;
-  padding: 0.25rem 0.7rem;
+  padding: 0.28rem 0.75rem;
   border-radius: 20px;
-  margin-top: auto;
+  margin-top: 0.35rem;
+}
+
+#FormacionAcademica .formacion-card-hint {
+  display: none;
+}
+
+#FormacionAcademica .formacion-transcript {
+  display: none;
+}
+
+@media (min-width: 992px) and (hover: hover) {
+  #FormacionAcademica .formacion-card--transcript {
+    cursor: pointer;
+  }
+
+  #FormacionAcademica .formacion-card--transcript:focus-visible {
+    outline: 2px solid #3a7d78;
+    outline-offset: 3px;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 960;
+    background: rgba(15, 23, 32, 0.22);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+  }
+
+  body:has(.formacion-card--transcript.is-transcript-open)::after {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.25s ease, visibility 0s;
+  }
+
+  body.dark-mode::after {
+    background: rgba(0, 0, 0, 0.45);
+  }
+
+  #FormacionAcademica:has(.is-transcript-open) {
+    position: relative;
+    z-index: 970;
+  }
+
+  #FormacionAcademica > h2,
+  #FormacionAcademica .MoreFormacionBtn {
+    transition: opacity 0.25s ease;
+  }
+
+  #FormacionAcademica .formacion-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.25s ease;
+  }
+
+  #FormacionAcademica:has(.is-transcript-open) > h2,
+  #FormacionAcademica:has(.is-transcript-open) .MoreFormacionBtn,
+  #FormacionAcademica:has(.is-transcript-open) .formacion-card:not(.is-transcript-open) {
+    opacity: 0.45;
+  }
+
+  #FormacionAcademica .formacion-card--transcript.is-transcript-open {
+    z-index: 20;
+    background: #fbfbfa;
+    transform: translateY(-4px);
+    border-color: rgba(143, 193, 190, 0.75);
+  }
+
+  #FormacionAcademica .formacion-card--transcript.is-transcript-open::before {
+    transform: scaleX(1);
+  }
+
+  #FormacionAcademica .formacion-card-hint {
+    grid-column: 2;
+    grid-row: 5;
+    align-self: end;
+    justify-self: end;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #3a7d78;
+    white-space: nowrap;
+  }
+
+  #FormacionAcademica .formacion-card-hint i {
+    font-size: 0.85rem;
+    transition: transform 0.25s ease;
+  }
+
+  #FormacionAcademica .formacion-card--transcript.is-transcript-open .formacion-card-hint i {
+    transform: translateX(3px);
+  }
+
+  #FormacionAcademica .formacion-transcript {
+    display: block;
+    position: absolute;
+    top: -0.5rem;
+    left: calc(100% + 1.1rem);
+    width: min(640px, calc(200% + 1.5rem));
+    padding: 1.5rem 1.6rem 1.25rem;
+    border-radius: 22px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    background: #fbfbfa;
+    border: 1px solid rgba(23, 22, 21, 0.08);
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      0 30px 60px -28px rgba(15, 23, 32, 0.35),
+      0 12px 24px -16px rgba(15, 23, 32, 0.18);
+    cursor: default;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-6px) scale(0.985);
+    transform-origin: left top;
+    transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.28s;
+    pointer-events: none;
+  }
+
+  #FormacionAcademica .formacion-transcript::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 100%;
+    width: 1.2rem;
+  }
+
+  #FormacionAcademica .formacion-card--transcript.is-transcript-open .formacion-transcript {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+    pointer-events: auto;
+  }
+
+  .formacion-transcript-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .formacion-transcript-eyebrow {
+    margin: 0;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #3a7d78;
+  }
+
+  .formacion-transcript-title {
+    margin: 0.2rem 0 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #332e2e;
+  }
+
+  .formacion-transcript-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.6rem;
+    margin: 0 0 1.15rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .formacion-transcript-stats li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(23, 22, 21, 0.06);
+  }
+
+  .formacion-transcript-stat-value {
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: #2f6f6b;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .formacion-transcript-stat-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #5c656e;
+  }
+
+  .formacion-transcript-years {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.4rem;
+  }
+
+  .formacion-transcript-year h4 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #3a7d78;
+  }
+
+  .formacion-transcript-year h4::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(58, 125, 120, 0.22);
+  }
+
+  .formacion-transcript-year ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .formacion-transcript-year li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.42rem 0;
+    border-bottom: 1px solid rgba(23, 22, 21, 0.06);
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: #3f4750;
+  }
+
+  .formacion-transcript-year li:last-child {
+    border-bottom: none;
+  }
+
+  .formacion-transcript-grade {
+    flex-shrink: 0;
+    min-width: 2rem;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(143, 193, 190, 0.28);
+    color: #2f6f6b;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .formacion-transcript-grade--top {
+    background: #2f6f6b;
+    color: #ffffff;
+  }
+
+  .formacion-transcript-grade--pass {
+    min-width: 0;
+    background: transparent;
+    border: 1px solid rgba(58, 125, 120, 0.35);
+    font-size: 0.68rem;
+    font-weight: 600;
+  }
+
+  .formacion-transcript-source {
+    margin: 1rem 0 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(23, 22, 21, 0.06);
+    font-size: 0.68rem;
+    color: #7a828a;
+  }
+}
+
+@media (min-width: 992px) and (hover: hover) and (prefers-reduced-motion: reduce) {
+  #FormacionAcademica .formacion-transcript,
+  #FormacionAcademica .formacion-card--transcript.is-transcript-open .formacion-transcript {
+    transform: none;
+    transition: opacity 0.01s linear, visibility 0s;
+  }
+
+  body::after,
+  body:has(.formacion-card--transcript.is-transcript-open)::after,
+  #FormacionAcademica > h2,
+  #FormacionAcademica .MoreFormacionBtn,
+  #FormacionAcademica .formacion-card {
+    transition: none;
+  }
 }
 
 #FormacionAcademica .formacion-card-status.en-curso {
@@ -4547,13 +4864,28 @@ body.dark-mode #FormacionAcademica h2 {
 }
 
 body.dark-mode #FormacionAcademica .formacion-card {
-  background: #28282a;
-  border-color: #34343a;
+  background: var(--glass-stats-bg-dark);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 40px -20px rgba(0, 0, 0, 0.5);
 }
 
-body.dark-mode #FormacionAcademica .formacion-card:hover {
-  border-color: #8fc1be;
-  box-shadow: 0 12px 32px rgba(143, 193, 190, 0.12);
+body.dark-mode #FormacionAcademica .formacion-card--transcript.is-transcript-open {
+  background: #1a1f26;
+}
+
+body.dark-mode #FormacionAcademica .formacion-card:hover,
+body.dark-mode #FormacionAcademica .formacion-card.is-transcript-open {
+  border-color: rgba(143, 193, 190, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 40px -18px rgba(0, 0, 0, 0.6);
+}
+
+body.dark-mode #FormacionAcademica .formacion-card-logo {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 body.dark-mode #FormacionAcademica .formacion-card-title {
@@ -4562,6 +4894,70 @@ body.dark-mode #FormacionAcademica .formacion-card-title {
 
 body.dark-mode #FormacionAcademica .formacion-card-institution {
   color: #aaa;
+}
+
+body.dark-mode #FormacionAcademica .formacion-card-hint {
+  color: #8fc1be;
+}
+
+body.dark-mode #FormacionAcademica .formacion-transcript {
+  background: #1a1f26;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 30px 60px -24px rgba(0, 0, 0, 0.7);
+}
+
+body.dark-mode .formacion-transcript-eyebrow,
+body.dark-mode .formacion-transcript-year h4 {
+  color: #8fc1be;
+}
+
+body.dark-mode .formacion-transcript-title {
+  color: #ffffff;
+}
+
+body.dark-mode .formacion-transcript-stats li {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+body.dark-mode .formacion-transcript-stat-value {
+  color: #b7e4e0;
+}
+
+body.dark-mode .formacion-transcript-stat-label,
+body.dark-mode .formacion-transcript-source {
+  color: #9aa3ab;
+}
+
+body.dark-mode .formacion-transcript-year li {
+  color: #d5dadd;
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+
+body.dark-mode .formacion-transcript-year h4::after,
+body.dark-mode .formacion-transcript-source {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+body.dark-mode .formacion-transcript-year h4::after {
+  background: rgba(143, 193, 190, 0.25);
+}
+
+body.dark-mode .formacion-transcript-grade {
+  background: rgba(143, 193, 190, 0.18);
+  color: #b7e4e0;
+}
+
+body.dark-mode .formacion-transcript-grade--top {
+  background: #8fc1be;
+  color: #14201f;
+}
+
+body.dark-mode .formacion-transcript-grade--pass {
+  background: transparent;
+  border-color: rgba(143, 193, 190, 0.4);
 }
 
 body.dark-mode #FormacionAcademica .formacion-card-duration {
