@@ -572,12 +572,6 @@ function initProfileTitleRotate(signal) {
         .filter(Boolean);
     if (words.length < 2) return;
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion) {
-        target.textContent = words[0];
-        return;
-    }
-
     let wordIndex = 0;
     let isInView = false;
     let pluginsReady = false;
@@ -679,8 +673,7 @@ function initProfileIntroAnimations(signal) {
     const manifesto = section?.querySelector(".profile-manifesto-text");
     if (!section || !manifesto) return;
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion || typeof window.gsap === "undefined" || typeof window.ScrollTrigger === "undefined") {
+    if (typeof window.gsap === "undefined" || typeof window.ScrollTrigger === "undefined") {
         return;
     }
 
@@ -1442,8 +1435,7 @@ function setRollLabel(el, text) {
 
 function initTextRollHover(signal) {
     const pointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (!pointerQuery.matches || reducedQuery.matches) return;
+    if (!pointerQuery.matches) return;
 
     const selector = [
         "header .nav-list li a",
@@ -1473,7 +1465,6 @@ function initLiquidTitles(signal) {
     if (!titles.length) return;
 
     const desktopQuery = window.matchMedia("(min-width: 992px) and (hover: hover) and (pointer: fine)");
-    const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const PAD = 32;
     const BLEED = 16;
@@ -2148,7 +2139,7 @@ void main() {
     };
 
     const sync = () => {
-        if (desktopQuery.matches && !reducedQuery.matches) {
+        if (desktopQuery.matches) {
             if (!teardowns.length) {
                 titles.forEach((t) => {
                     const td = mountTitle(t);
@@ -2161,7 +2152,6 @@ void main() {
     };
 
     desktopQuery.addEventListener("change", sync, { signal });
-    reducedQuery.addEventListener("change", sync, { signal });
     signal?.addEventListener("abort", unmountAll);
     sync();
 }
@@ -2344,27 +2334,21 @@ function initExperienceScroll() {
         resizeObserver.observe(timeline);
         ScrollTrigger.addEventListener("refresh", scheduleLayout);
 
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (reduced) {
-            draw.progress = 1;
-            layout();
-        } else {
-            layout();
-            gsap.to(draw, {
-                progress: 1,
-                ease: "none",
-                onUpdate: () => {
-                    reveal.setAttribute("height", String(graphHeight * draw.progress));
-                },
-                scrollTrigger: {
-                    trigger: section,
-                    start: "top center",
-                    end: "bottom center",
-                    scrub: true,
-                    id: "experience-line",
-                },
-            });
-        }
+        layout();
+        gsap.to(draw, {
+            progress: 1,
+            ease: "none",
+            onUpdate: () => {
+                reveal.setAttribute("height", String(graphHeight * draw.progress));
+            },
+            scrollTrigger: {
+                trigger: section,
+                start: "top center",
+                end: "bottom center",
+                scrub: true,
+                id: "experience-line",
+            },
+        });
 
         items.forEach((item, index) => {
             const sync = (self) => {
