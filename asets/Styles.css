@@ -1316,12 +1316,6 @@ html.js-hero-gate #home.hero-modern.is-hero-ready .hero-visual {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .text-roll-char {
-    transition: none;
-  }
-}
-
 .TextHero .hero-name-line {
   display: block;
   position: relative;
@@ -2649,22 +2643,6 @@ footer {
   }
 }
 
-@media (min-width: 992px) and (hover: hover) and (prefers-reduced-motion: reduce) {
-  #FormacionAcademica .formacion-transcript,
-  #FormacionAcademica .formacion-card--transcript.is-transcript-open .formacion-transcript {
-    transform: none;
-    transition: opacity 0.01s linear, visibility 0s;
-  }
-
-  body::after,
-  body:has(.formacion-card--transcript.is-transcript-open)::after,
-  #FormacionAcademica > h2,
-  #FormacionAcademica .MoreFormacionBtn,
-  #FormacionAcademica .formacion-card {
-    transition: none;
-  }
-}
-
 #FormacionAcademica .formacion-card-status.en-curso {
   background: rgba(143, 193, 190, 0.15);
   color: #5a9e99;
@@ -3126,12 +3104,6 @@ footer {
   body.dark-mode .projects-pager-status {
     color: #ffffff;
     border-color: rgba(255, 255, 255, 0.4);
-  }
-}
-
-@media (min-width: 992px) and (prefers-reduced-motion: reduce) {
-  #projects .DescriptionProyectos {
-    transition: none;
   }
 }
 
