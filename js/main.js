@@ -1430,6 +1430,7 @@ function setRollLabel(el, text) {
         applyTextRoll(el, text);
     } else {
         el.textContent = text;
+        if (el.dataset.rollAutoLabel === "true") el.setAttribute("aria-label", text);
     }
 }
 
@@ -1444,7 +1445,8 @@ function initTextRollHover(signal) {
         ".MoreFormacionBtn",
         ".MoreProjectsBtn",
         "#contact .contact-pill",
-        "#contact .contact-copy"
+        "#contact .contact-copy",
+        "#community .community-action" // Keep these controls text-only; applyTextRoll replaces their children.
     ].join(", ");
 
     const targets = [...document.querySelectorAll(selector)];
@@ -2156,38 +2158,126 @@ void main() {
     sync();
 }
 
+async function writeClipboardText(text, signal) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch {
+        if (signal.aborted) return false;
+        const focused = document.activeElement;
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.readOnly = true;
+        field.style.position = "fixed";
+        field.style.inset = "0 auto auto 0";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+
+        try {
+            field.select();
+            return document.execCommand("copy");
+        } catch {
+            return false;
+        } finally {
+            field.remove();
+            focused?.focus?.({ preventScroll: true });
+        }
+    }
+}
+
 function initContactCopy(signal) {
     const button = document.querySelector("#contact .contact-copy");
-    if (!button) return;
+    const copy = button?.dataset.copy;
+    if (!copy) return;
 
-    const email = button.getAttribute("data-copy") || "";
     const idleLabel = button.dataset.rollOriginal || button.textContent.trim();
-    const copiedLabel = button.getAttribute("data-copied") || idleLabel;
+    const copiedLabel = button.dataset.copied || idleLabel;
+    let resetTimer;
+    let pending = false;
 
-    button.addEventListener(
-        "click",
-        async () => {
-            try {
-                await navigator.clipboard.writeText(email);
-            } catch (error) {
-                const field = document.createElement("textarea");
-                field.value = email;
-                field.setAttribute("readonly", "");
-                field.style.position = "fixed";
-                field.style.left = "-999px";
-                document.body.appendChild(field);
-                field.select();
-                document.execCommand("copy");
-                field.remove();
-            }
+    const reset = () => {
+        window.clearTimeout(resetTimer);
+        setRollLabel(button, idleLabel);
+    };
 
+    button.addEventListener("click", async () => {
+        if (pending) return;
+        reset();
+        pending = true;
+        const copied = await writeClipboardText(copy, signal);
+        if (signal.aborted) return;
+        pending = false;
+        if (copied) {
             setRollLabel(button, copiedLabel);
-            window.setTimeout(() => {
-                setRollLabel(button, idleLabel);
-            }, 1600);
-        },
-        { signal }
-    );
+            resetTimer = window.setTimeout(reset, 1600);
+        }
+    }, { signal });
+
+    signal.addEventListener("abort", reset, { once: true });
+}
+
+function selectCommunityCommand(commandEl) {
+    if (!commandEl) return;
+    commandEl.setAttribute("tabindex", "0");
+    commandEl.focus?.({ preventScroll: true });
+    const selection = window.getSelection?.();
+    if (!selection || typeof document.createRange !== "function") return;
+    const range = document.createRange();
+    range.selectNodeContents(commandEl);
+    selection.removeAllRanges();
+    selection.addRange(range);
+}
+
+function initCommunityInstallCopy(signal) {
+    const section = document.querySelector("#community");
+    if (!section) return;
+
+    const isSpanish = document.documentElement.lang.toLowerCase().startsWith("es");
+    const status = section.querySelector(".community-feedback");
+    const commandEl = section.querySelector(".community-command");
+    const button = section.querySelector("button[data-copy-command]");
+    if (!status || !commandEl || !button) return;
+
+    const command = button.dataset.copyCommand || commandEl.textContent.trim();
+    let resetTimer;
+    let pending = false;
+
+    const reset = () => {
+        window.clearTimeout(resetTimer);
+        delete button.dataset.copied;
+    };
+
+    button.addEventListener("click", async () => {
+        if (pending) return;
+        pending = true;
+        reset();
+        status.textContent = "";
+        delete status.dataset.error;
+
+        const copied = await writeClipboardText(command, signal);
+        if (signal.aborted) return;
+        pending = false;
+        if (copied) {
+            button.dataset.copied = "true";
+            status.textContent = isSpanish
+                ? "Comando npx resp-vw install copiado."
+                : "npx resp-vw install copied.";
+            resetTimer = window.setTimeout(reset, 2000);
+            return;
+        }
+
+        status.dataset.error = "true";
+        status.textContent = isSpanish
+            ? "No se pudo copiar. El comando quedó seleccionado para copiarlo a mano."
+            : "Could not copy. The command is selected so you can copy it manually.";
+        selectCommunityCommand(commandEl);
+    }, { signal });
+
+    signal.addEventListener("abort", () => {
+        reset();
+        status.textContent = "";
+        delete status.dataset.error;
+    }, { once: true });
 }
 
 let contactMarkMedia = null;
@@ -2853,6 +2943,7 @@ function bindPageInteractions({ skipHero = false, skipHeroBgInit = false } = {})
     }
     initTextRollHover(signal);
     initContactCopy(signal);
+    initCommunityInstallCopy(signal);
     initLiquidTitles(signal);
     initAboutMeCursor(signal);
     initProfileTitleRotate(signal);

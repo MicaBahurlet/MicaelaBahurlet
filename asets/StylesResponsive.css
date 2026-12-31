@@ -330,6 +330,81 @@
     }
     
 
+    #community {
+        --community-icon-size: 2.75rem;
+        width: 100%;
+        max-width: 100%;
+        margin: 3rem auto;
+        padding: 0 20px;
+    }
+
+    #community .community-heading {
+        margin: 0 0 0.75rem;
+    }
+
+    #community h2 {
+        font-size: 1.75rem;
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: -0.03em;
+        margin-bottom: 0.75rem;
+        text-align: left;
+        width: 100%;
+    }
+
+    #community .community-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.5rem;
+    }
+
+    #community .community-app {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        justify-items: start;
+        padding: 0.5rem;
+        gap: clamp(0.45rem, 2.5vw, 0.75rem);
+        text-align: start;
+    }
+
+    #community .community-icon {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    #community .community-app-info {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+    }
+
+    #community .community-app > .community-action,
+    #community .community-app > .community-actions {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    #community .community-install {
+        --community-copy-size: 2rem;
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    /* Larger touch target without enlarging the square button. */
+    #community .community-copy::after {
+        content: "";
+        position: absolute;
+        inset: -6px;
+    }
+
+    #community .community-action {
+        min-height: 44px;
+        padding-inline: 0.6rem;
+    }
+
+    #community .community-repo {
+        min-height: 32px;
+    }
+
     #FormacionAcademica {
         display: flex;
         justify-content: flex-start;
@@ -860,6 +935,9 @@
 
 
 @media (min-width: 768px) and (max-width: 991px) {
+    :root {
+        --project-frame-max: 800px;
+    }
 
     header {
         width: 100%;
@@ -1092,7 +1170,7 @@
         justify-content: center;
         align-items: flex-start;
         width: 100%;
-        max-width: 800px;
+        max-width: var(--project-frame-max);
         height: auto;
         margin: 2rem auto;
         text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
@@ -1190,6 +1268,34 @@
         width: 100%;
         max-width: 800px;
         margin: 2rem auto;
+    }
+
+    #community {
+        --community-icon-size: 3.25rem;
+        width: 100%;
+        max-width: 800px;
+        margin: 2rem auto;
+        padding: 0;
+    }
+
+    #community .community-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+
+    #community .community-app {
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        align-items: center;
+        justify-items: start;
+        gap: 1rem;
+        padding: 0.85rem 1.1rem;
+        text-align: start;
+    }
+
+    #community .community-actions {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
     }
 
     #OtrosTrabajosDescripcion{
@@ -1488,6 +1594,69 @@
 @media (max-width: 400px) {
   .floating-nav-list a { padding: 0.45rem 0.35rem; font-size: 0.64rem; }
   .floating-nav-list li:last-child a { min-width: 4.55rem; }
+}
+
+/* Phones: give each app description the full card width so it stays on one line. */
+@media (max-width: 767px) {
+  #community .community-app {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.6rem 0.75rem;
+    padding: 0.85rem;
+  }
+
+  #community .community-app-info {
+    display: contents;
+  }
+
+  #community .community-app h3 {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  #community .community-app p {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0;
+  }
+
+  #community .community-install {
+    grid-row: 3;
+  }
+
+  #community .community-app > .community-action,
+  #community .community-app > .community-actions {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  #community .community-actions {
+    display: contents;
+  }
+
+  #community .community-actions .community-repo {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    min-height: calc(2rem + 0.375rem + 2px);
+  }
+
+  #community .community-actions .community-action {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+}
+
+@media (max-width: 360px) {
+  #community {
+    --community-icon-size: 2.5rem;
+  }
+
+  #community .community-app {
+    padding-inline: 0.7rem;
+  }
+
+  #community .community-action {
+    padding-inline: 0.45rem;
+  }
 }
 
 /* =====================================================

@@ -35,8 +35,8 @@
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link rel="dns-prefetch" href="https://fonts.googleapis.com">
-        <link rel="stylesheet" href="../asets/Styles.css">
-        <link rel="stylesheet" href="../asets/StylesResponsive.css">
+        <link rel="stylesheet" href="../asets/Styles.css?v=20261230">
+        <link rel="stylesheet" href="../asets/StylesResponsive.css?v=20261230">
         <script>
             document.documentElement.classList.add("js-hero-gate");
         </script>
@@ -45,7 +45,7 @@
         <link rel="shortcut icon" href="../img/trisquel.png" type="image/x-icon">
         <noscript>
             <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Syne:wght@400;600;700;800&display=swap">
-            <link rel="stylesheet" href="../asets/StylesResponsive.css">
+            <link rel="stylesheet" href="../asets/StylesResponsive.css?v=20261230">
             <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
             <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@2.17.0/devicon.min.css">
         </noscript>
@@ -1199,12 +1199,60 @@
                                 <ul class="liExperiencias">
                                     <li>Development of a <strong>personal assistant</strong> for a client. The agent manages and controls Google Calendar via Telegram.</li>
                                     <li><strong>Migration of 30 cross-platform mobile applications (Android - iOS)</strong> from Xamarin to <strong>MAUI + Testing</strong> of all apps using emulators.</li>
-                                    <li><strong>Development and publication of my own installable packages</strong> on <strong>npm</strong> and <strong>GitHub</strong>, built to reuse and standardize across projects.</li>
                                     <li><strong>Professional blog development</strong> for third parties through <strong>WordPress</strong> + custom plugins that allow a better user experience.</li>
                                     <!-- <li>Development of <strong><a href="https://color-generator-lemon-nine.vercel.app/" target="_blank" rel="noopener noreferrer" class="inline-link">ColorGenerator</a></strong> a web app programmed in <strong>React</strong>. I use it as inspiration when selecting colors for my projects.</li> -->
                                 </ul>
                             </div>
                         </div>
+        </section>
+
+        <section id="community" aria-labelledby="community-title">
+            <div class="community-heading">
+                <h2 id="community-title">Tools for the community</h2>
+            </div>
+            <ul class="community-grid" role="list">
+                <li class="community-app">
+                    <span class="community-icon community-icon--npm">
+                        <img src="../img/npm-logo-red.svg" alt="" width="780" height="250" loading="lazy">
+                    </span>
+                    <div class="community-app-info">
+                        <h3>resp-vw</h3>
+                        <p>Fluid CSS skill</p>
+                    </div>
+                    <div class="community-install">
+                        <code class="community-command">npx resp-vw install</code>
+                        <button type="button" class="community-copy" data-copy-command="npx resp-vw install" aria-label="Copy npx resp-vw install" title="Copy"><svg class="community-copy-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="community-copy-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>
+                    </div>
+                    <a class="community-action" href="https://www.npmjs.com/package/resp-vw" target="_blank" rel="noopener noreferrer">View on npm</a>
+                </li>
+                <li class="community-app">
+                    <span class="community-icon">
+                        <img src="../img/pluma-app-icon.webp" alt="" width="216" height="216" loading="lazy" decoding="async">
+                    </span>
+                    <div class="community-app-info">
+                        <h3>Pluma</h3>
+                        <p>Installable web app to compress PDFs</p>
+                    </div>
+                    <div class="community-actions">
+                        <a class="community-repo" href="https://github.com/MicaBahurlet/pluma-pdf" target="_blank" rel="noopener noreferrer" aria-label="View Pluma repository on GitHub">View repository</a>
+                        <a class="community-action" href="https://micabahurlet.github.io/pluma-pdf/" target="_blank" rel="noopener noreferrer" aria-label="Open Pluma">Open app</a>
+                    </div>
+                </li>
+                <li class="community-app">
+                    <span class="community-icon">
+                        <img src="../img/muda-app-icon.webp" alt="" width="216" height="216" loading="lazy" decoding="async">
+                    </span>
+                    <div class="community-app-info">
+                        <h3>Muda</h3>
+                        <p>Installable web app to convert files</p>
+                    </div>
+                    <div class="community-actions">
+                        <a class="community-repo" href="https://github.com/MicaBahurlet/muda-converter" target="_blank" rel="noopener noreferrer" aria-label="View Muda repository on GitHub">View repository</a>
+                        <a class="community-action" href="https://micabahurlet.github.io/muda-converter/" target="_blank" rel="noopener noreferrer" aria-label="Open Muda">Open app</a>
+                    </div>
+                </li>
+            </ul>
+            <p class="community-feedback" role="status" aria-live="polite"></p>
         </section>
 
         <!-- <section id="current-status">

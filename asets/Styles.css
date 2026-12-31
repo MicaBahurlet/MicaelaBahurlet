@@ -686,6 +686,8 @@ a.TOP {
   --space-xl: 6rem;
   --site-gutter: 1rem;
   --site-max-width: 1200px;
+  --project-frame-gutter: max(var(--site-gutter), 20px);
+  --project-frame-max: calc(var(--site-max-width) - 50px);
   --profile-nav-clearance: calc(max(1.6rem, env(safe-area-inset-bottom)) + 3.5rem);
   --chrome-pill-width: 35rem;
 
@@ -2660,7 +2662,7 @@ footer {
   flex-direction: column;
   align-items: center;
   width: 100%;
-  padding: 20px;
+  padding: 20px var(--project-frame-gutter);
   box-sizing: border-box;
 }
 
@@ -2674,7 +2676,7 @@ footer {
 
 #SectionProyectos {
   width: 100%;
-  max-width: 1150px;
+  max-width: var(--project-frame-max);
   height: auto;
   margin: 3rem auto;
   margin-bottom: 20px;
@@ -3919,6 +3921,342 @@ footer p {
   margin-bottom: 0.5rem;
   color: #332e2e;
   margin-top: 1rem;
+}
+
+/* Herramientas para la comunidad */
+#community {
+  --community-muted: var(--color-ink-soft);
+  --community-accent: var(--color-teal-deep);
+  --community-tint: rgba(143, 193, 190, 0.16);
+  --community-divider: var(--glass-stats-border);
+  --community-card: var(--color-surface-raised);
+  --community-icon-size: 4.5rem;
+  --community-field: var(--color-surface);
+  --community-field-border: rgba(46, 43, 40, 0.18);
+  --community-copy-bg: #fff;
+  --community-copy-hover: var(--color-ink);
+  --community-copy-hover-ink: #fff;
+  width: 100%;
+  max-width: 1100px;
+  margin: 2rem auto;
+  padding: 0;
+  box-sizing: border-box;
+  scroll-margin-top: 6rem;
+  color: var(--color-ink);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#community .community-heading {
+  display: grid;
+  gap: 0.4rem;
+  margin: 2rem 0 20px;
+}
+
+#community h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: normal;
+  line-height: 1.2;
+  color: inherit;
+  text-align: left;
+}
+
+#community .community-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.5rem, 2vw, 1rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#community .community-app {
+  container-type: inline-size;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.85rem 0.65rem;
+  border: 1px solid var(--community-divider);
+  border-radius: 16px;
+  background: var(--community-card);
+  color: inherit;
+  text-align: center;
+}
+
+#community .community-icon {
+  display: grid;
+  place-items: center;
+  inline-size: var(--community-icon-size);
+  block-size: var(--community-icon-size);
+  border-radius: calc(var(--community-icon-size) * 0.23);
+  box-sizing: border-box;
+}
+
+#community .community-icon img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+#community .community-icon--npm {
+  padding: calc(var(--community-icon-size) * 0.14);
+  border: 1px solid var(--community-divider);
+  background: var(--color-surface-raised);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+#community .community-app h3 {
+  margin: 0;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+#community .community-app p {
+  margin: 0.1rem 0 0;
+  color: var(--community-muted);
+  /* Keeps the longest description on one line at any card width. */
+  font-size: min(0.8125rem, 4.6cqi);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+#community .community-install {
+  --community-copy-size: 1.375rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0.1875rem 0.1875rem 0.1875rem 0.55rem;
+  border: 1px solid var(--community-field-border);
+  border-radius: 7px;
+  background: var(--community-field);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+  text-align: left;
+  transition: border-color 0.2s ease;
+}
+
+#community .community-install:hover,
+#community .community-install:focus-within {
+  border-color: var(--community-accent);
+}
+
+#community .community-command {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#community .community-command::-webkit-scrollbar {
+  display: none;
+}
+
+#community .community-copy {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--community-copy-size);
+  block-size: var(--community-copy-size);
+  padding: 0;
+  border: 1px solid var(--community-field-border);
+  border-radius: 4px;
+  background: var(--community-copy-bg);
+  color: var(--community-muted);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+#community .community-copy svg {
+  grid-area: 1 / 1;
+  display: block;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+#community .community-copy-check,
+#community .community-copy[data-copied] .community-copy-icon {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+#community .community-copy[data-copied] .community-copy-check {
+  opacity: 1;
+  transform: none;
+}
+
+#community .community-copy:hover {
+  border-color: var(--community-copy-hover);
+  background: var(--community-copy-hover);
+  color: var(--community-copy-hover-ink);
+}
+
+#community .community-copy:active {
+  transform: scale(0.92);
+}
+
+#community .community-copy[data-copied] {
+  border-color: var(--color-teal-deep);
+  background: var(--color-teal-deep);
+  color: #fff;
+}
+
+#community .community-actions {
+  display: grid;
+  justify-items: center;
+  gap: inherit;
+}
+
+#community .community-action {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--community-tint);
+  color: var(--community-accent);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#community [hidden] {
+  display: none;
+}
+
+#community .community-action:hover {
+  box-shadow: inset 0 0 0 1px var(--community-accent);
+}
+
+#community .community-action span {
+  color: inherit;
+}
+
+#community .community-repo {
+  display: inline-grid;
+  place-items: center;
+  /* Same height as the command field, so every primary button lines up. */
+  min-height: calc(1.375rem + 0.375rem + 2px);
+  color: var(--community-accent);
+  font-size: 0.75rem;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+/* Desktop: shared rows keep the field and repo links level, with every button at the bottom. */
+@media (min-width: 992px) {
+  #community .community-app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr calc(1.375rem + 0.375rem + 2px) auto;
+    align-content: stretch;
+  }
+
+  #community .community-actions {
+    display: contents;
+  }
+
+  #community .community-app > *,
+  #community .community-actions > * {
+    grid-column: 1;
+  }
+
+  #community .community-app .community-icon { grid-row: 1; }
+  #community .community-app .community-app-info { grid-row: 2; }
+
+  #community .community-app :is(.community-install, .community-repo) {
+    grid-row: 3;
+    align-self: center;
+  }
+
+  #community .community-app .community-action {
+    grid-row: 4;
+    align-self: end;
+  }
+}
+
+#community .community-feedback {
+  margin: 0.75rem 0 0;
+  color: var(--community-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+#community .community-feedback:not([data-error]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#community :is(a, button):focus-visible {
+  outline: 2px solid var(--community-accent);
+  outline-offset: 3px;
+}
+
+#community .community-copy:focus-visible {
+  outline-offset: 1px;
+}
+
+#community .community-command:focus-visible {
+  outline: none;
+}
+
+#community .community-install:has(.community-command:focus-visible) {
+  outline: 2px solid var(--community-accent);
+  outline-offset: 2px;
+}
+
+body.dark-mode #community {
+  --community-muted: #c2c8ce;
+  --community-accent: var(--color-teal-soft);
+  --community-tint: rgba(143, 193, 190, 0.12);
+  --community-divider: var(--glass-dark-border);
+  --community-card: rgba(255, 255, 255, 0.04);
+  --community-field: rgba(0, 0, 0, 0.3);
+  --community-field-border: rgba(255, 255, 255, 0.2);
+  --community-copy-bg: rgba(255, 255, 255, 0.1);
+  --community-copy-hover: #fff;
+  --community-copy-hover-ink: var(--color-ink);
+  color: #fff;
+  background: none;
+  box-shadow: none;
 }
 
 #OtrosTrabajos {
