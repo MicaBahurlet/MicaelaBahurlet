@@ -1133,6 +1133,61 @@ function initCertificatesLoadMore(signal) {
     updateCertificates();
 }
 
+function initProjectReadMore(signal) {
+    const cards = [...document.querySelectorAll("#projects .LogosProyectos")];
+    if (!cards.length) return;
+
+    const desktopQuery = window.matchMedia("(min-width: 992px)");
+    const english = document.documentElement.lang.toLowerCase().startsWith("en");
+    const openLabel = english ? "Close" : "Cerrar";
+    const closedLabel = english ? "Read more" : "Leer más";
+
+    const setOpen = (card, open) => {
+        card.classList.toggle("is-open", open);
+        const button = card.querySelector(".project-read-more");
+        const panel = card.querySelector(".DescriptionProyectos");
+        if (button) {
+            button.setAttribute("aria-expanded", String(open));
+            const label = button.querySelector("span");
+            if (label) setRollLabel(label, open ? openLabel : closedLabel);
+            const icon = button.querySelector("i");
+            if (icon) icon.className = open ? "bi bi-chevron-down" : "bi bi-chevron-up";
+        }
+        if (panel) panel.setAttribute("aria-hidden", desktopQuery.matches && !open ? "true" : "false");
+    };
+
+    const closeAll = () => {
+        cards.forEach((card) => setOpen(card, false));
+    };
+
+    cards.forEach((card) => {
+        const button = card.querySelector(".project-read-more");
+        button?.addEventListener(
+            "click",
+            (event) => {
+                event.preventDefault();
+                if (!desktopQuery.matches) return;
+                const shouldOpen = !card.classList.contains("is-open");
+                closeAll();
+                if (shouldOpen) setOpen(card, true);
+            },
+            { signal }
+        );
+    });
+
+    document.addEventListener(
+        "keydown",
+        (event) => {
+            if (event.key === "Escape") closeAll();
+        },
+        { signal }
+    );
+
+    document.querySelector("#projects .projects-pager")?.addEventListener("click", closeAll, { signal });
+    desktopQuery.addEventListener("change", closeAll, { signal });
+    closeAll();
+}
+
 function initProjectsLoadMore(signal) {
     const proyectos = [...document.querySelectorAll("#projects .LogosProyectos")];
     const pager = document.querySelector("#projects .projects-pager");
@@ -1446,7 +1501,8 @@ function initTextRollHover(signal) {
         ".MoreProjectsBtn",
         "#contact .contact-pill",
         "#contact .contact-copy",
-        "#community .community-action" // Keep these controls text-only; applyTextRoll replaces their children.
+        "#community .community-action", // Keep these controls text-only; applyTextRoll replaces their children.
+        "#projects .project-read-more span"
     ].join(", ");
 
     const targets = [...document.querySelectorAll(selector)];
@@ -2933,6 +2989,7 @@ function bindPageInteractions({ skipHero = false, skipHeroBgInit = false } = {})
     initCertificateModal(signal);
     initCertificatesLoadMore(signal);
     initProjectsLoadMore(signal);
+    initProjectReadMore(signal);
     initFormacionLoadMore(signal);
     initFormacionTranscript(signal);
     initFloatingNav(signal);

@@ -1341,6 +1341,7 @@
 @media (max-width: 991px) {
   #projects .projects-pager,
   #projects .project-launch,
+  #projects .project-read-more,
   #btnCargarMasCertificados {
     display: none !important;
   }
